@@ -53,6 +53,13 @@ export async function openCompanionBuffer(
     Math.round(Math.max(height, companionHeight) * heightScale),
   );
 
+  // The pre-split tile id is what later resizes address. Record it before the
+  // split destroys the frame.
+  const windowEl = tile.frame.closest(`.${C.Window.window}`);
+  if (windowEl !== null) {
+    rememberSplitOwner(windowEl, tile.id);
+  }
+
   const children = await splitTile(tile);
   if (children === undefined) {
     return;
