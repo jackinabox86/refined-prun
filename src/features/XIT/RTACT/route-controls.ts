@@ -34,6 +34,10 @@ const EDITOR_CLICKS = new Set([
   'ftl tank',
   'ship store',
   'local store',
+  // Load from / Unload into choices.
+  'base',
+  'warehouse',
+  'base and warehouse',
 ]);
 
 export interface NamedControl {
