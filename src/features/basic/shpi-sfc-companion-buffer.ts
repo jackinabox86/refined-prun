@@ -2,10 +2,14 @@ import {
   canOpenCompanion,
   openCompanionBuffer,
   resizeSplitWindow,
+  splitBaseHeight,
   splitOwnerId,
 } from '@src/infrastructure/prun-ui/companion-buffer';
+import { matchBufferSize } from '@src/infrastructure/prun-ui/buffer-sizes';
 import { sfcCompanionCommand } from '@src/features/basic/shpi-sfc-companion-command';
 import { sfcCompanionFit } from '@src/features/basic/shpi-sfc-companion-layout';
+
+const SFC_HEIGHT_SCALE = 1.8;
 
 function onTileReady(tile: PrunTile) {
   subscribe($$(tile.frame, C.ContextControls.item), item => {
@@ -21,7 +25,10 @@ function onTileReady(tile: PrunTile) {
         e.stopPropagation();
         // SFC lists many flights; give it 1.8x the SHPI window height (1.5x, then another 20%) and a
         // 25% wider pane. The SHPI pane keeps its width. The SFC tile then fits columns and the ETA row.
-        void openCompanionBuffer(tile, command, { heightScale: 1.8, companionWidthScale: 1.25 });
+        void openCompanionBuffer(tile, command, {
+          heightScale: SFC_HEIGHT_SCALE,
+          companionWidthScale: 1.25,
+        });
       },
       true,
     );
@@ -109,7 +116,7 @@ async function fitShpiSfcCompanion(tile: PrunTile, pass = 0) {
   const layout = sfcCompanionFit({
     shpiWidth: sibling.getBoundingClientRect().width,
     currentWidth: parsePx(body.style.width),
-    currentHeight: parsePx(body.style.height),
+    currentHeight: Math.max(parsePx(body.style.height), openHeight(tile, windowEl)),
     sfcPaneWidth: tile.container.getBoundingClientRect().width,
     columnShortfall: measureColumnShortfall(tile),
     etaHidden: etaHidden(tile),
@@ -126,6 +133,17 @@ async function fitShpiSfcCompanion(tile: PrunTile, pass = 0) {
   if (pass === 0) {
     await fitShpiSfcCompanion(tile, 1);
   }
+}
+
+// When SFC replaces another companion (INV, WAR), the window still has that
+// companion's height. Give it what a fresh SHPI -> SFC open would.
+function openHeight(tile: PrunTile, windowEl: Element) {
+  const base = splitBaseHeight(windowEl);
+  if (base === undefined) {
+    return 0;
+  }
+  const sfcHeight = matchBufferSize(tile.fullCommand)?.[1] ?? 0;
+  return Math.round(Math.max(base, sfcHeight) * SFC_HEIGHT_SCALE);
 }
 
 function siblingPane(tile: PrunTile) {
