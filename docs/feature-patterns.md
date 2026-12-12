@@ -318,6 +318,11 @@ the hold is universal.
   `dest`. A single-group post (BURNACT `agent`) leaves it `Configure on Execution`, so the
   host reads the picked base from the run config via `configChanged`. Without it the host
   would still depart, with no output or misc loads.
+- **An offload stop is a base, or a warehouse where the player has no base.** `stopName`
+  (`actions/utils.ts`) picks `<name> Base` or `<name> Warehouse` from the material group's
+  `planet`, so a station id (`ANT`) is a valid stop. A warehouse stop gets no host load phase.
+  A chain stop (`b11-2`) stays unready until every earlier stop of its chain is done or
+  dismissed: a round trip ends where it starts, so its last stop would be ready before departure.
 - **`CX Buy` with `useCXInv: true` nets out warehouse stock**, so a PREVIEW showing
   `Buy 900` against `Transfer 1,000` of the same ticker is correct (100 already in the
   warehouse), not a quantity bug.

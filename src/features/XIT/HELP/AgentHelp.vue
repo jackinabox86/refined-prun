@@ -43,7 +43,8 @@ import { channelIdentifier } from '@src/infrastructure/prun-api/data/agent-chann
         </li>
         <li>
           For a route with more stops, Agent fills in the next destination in SFC. Check and submit
-          the flight there, then repeat after landing.
+          the flight there, then repeat after landing. Stops open in order: a later stop waits until
+          the earlier ones are done or dismissed.
         </li>
       </ol>
     </div>
