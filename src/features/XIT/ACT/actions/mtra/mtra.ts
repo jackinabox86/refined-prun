@@ -7,12 +7,11 @@ import { POST_AGENT } from '@src/features/XIT/ACT/action-steps/POST_AGENT';
 import { LOG_JSON } from '@src/features/XIT/ACT/action-steps/LOG_JSON';
 import { OPEN_SFC } from '@src/features/XIT/ACT/action-steps/OPEN_SFC';
 import { OPEN_BRA } from '@src/features/XIT/ACT/action-steps/OPEN_BRA';
-import { atSameLocation, deserializeStorage } from '@src/features/XIT/ACT/actions/utils';
+import { atSameLocation, deserializeStorage, stopName } from '@src/features/XIT/ACT/actions/utils';
 import { Config, CX_BUY_ONLY_DEST } from '@src/features/XIT/ACT/actions/mtra/config';
 import { shouldEmitAutoSfc } from '@src/features/XIT/ACT/actions/mtra/auto-sfc';
 import { AssertFn, configurableValue } from '@src/features/XIT/ACT/shared-types';
 import { generateAgentIds } from '@src/features/XIT/ACT/agent-sync';
-import { getPlanetName } from '@src/core/planet-name';
 import { pickupGroupName } from '@src/features/XIT/ACT/material-groups/resupply/milk-run';
 
 function extraStringList(data: UserData.ActionData, key: string) {
@@ -196,7 +195,7 @@ act.addAction<Config>({
                 name,
                 group: name,
                 origin: serializedDest,
-                dest: planet ? `${getPlanetName(planet)} Base` : configurableValue,
+                dest: planet ? stopName(planet) : configurableValue,
               },
             ],
           } as UserData.ActionPackageData;
@@ -253,7 +252,7 @@ act.addAction<Config>({
                   type: 'MTRA',
                   name: pickupName,
                   group: pickupName,
-                  origin: groupPlanet ? `${getPlanetName(groupPlanet)} Base` : `${name} Base`,
+                  origin: groupPlanet ? stopName(groupPlanet) : `${name} Base`,
                   dest: serializedDest,
                 });
               }

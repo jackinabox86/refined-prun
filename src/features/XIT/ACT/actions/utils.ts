@@ -8,6 +8,7 @@ import {
 import { warehousesStore } from '@src/infrastructure/prun-api/data/warehouses';
 import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
 import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
+import { getPlanetName } from '@src/core/planet-name';
 
 export function serializeStorage(storage: PrunApi.Store) {
   const getShipName = () => shipsStore.getByStoreId(storage.id)?.name;
@@ -29,6 +30,18 @@ export function serializeStorage(storage: PrunApi.Store) {
   }
 
   return 'Error, unable to serialize';
+}
+
+// A stop is the base on a planet, or the warehouse at a station where the player has no base.
+export function stopName(stop: string) {
+  if (sitesStore.getByPlanetNaturalIdOrName(stop)) {
+    return getPlanetName(stop) + ' Base';
+  }
+  const warehouse = warehousesStore.getByEntityNaturalIdOrName(stop);
+  const store = storagesStore
+    .getByAddressableId(warehouse?.warehouseId)
+    ?.find(x => x.type === 'WAREHOUSE_STORE');
+  return store ? serializeStorage(store) : getPlanetName(stop) + ' Base';
 }
 
 export function deserializeStorage(serializedName: string | undefined) {
