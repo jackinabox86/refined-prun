@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inventoryOptionLabel } from '@src/features/XIT/RTACT/route-spec';
 import {
   assertEditorClick,
   blockIndex,
@@ -106,6 +107,12 @@ describe('assertEditorClick', () => {
     expect(limitClick(true, 'units')).toBeUndefined();
     expect(limitClick(true, 'all')).toBe('all carried');
     expect(limitClick(false, 'all')).toBeUndefined();
+  });
+
+  it('allows every Load from / Unload into choice', () => {
+    for (const inventory of ['base', 'warehouse', 'both'] as const) {
+      expect(() => assertEditorClick(inventoryOptionLabel(inventory))).not.toThrow();
+    }
   });
 });
 
