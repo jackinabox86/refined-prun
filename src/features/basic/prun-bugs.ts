@@ -1,6 +1,7 @@
 import { prunCssStylesheets } from '@src/infrastructure/prun-ui/prun-css';
 import $style from './prun-bugs.module.css';
 import { clickElement } from '@src/util';
+import { stopLoadingLightTimers } from './loading-light-timers';
 
 function removeMobileCssRules() {
   for (const style of prunCssStylesheets) {
@@ -112,7 +113,17 @@ function preventDragSelection() {
   window.addEventListener('blur', queueReset);
 }
 
+function fixLoadingLightLeak() {
+  // Without the class there is no way to tell when the loading screen is open.
+  if (!('container' in C.LoadingState)) {
+    return;
+  }
+  const loadingScreens = document.getElementsByClassName(C.LoadingState.container);
+  stopLoadingLightTimers(window, () => loadingScreens.length > 0);
+}
+
 function init() {
+  fixLoadingLightLeak();
   removeMobileCssRules();
   fixZOrder();
   keepStandaloneFiltersFlex();
