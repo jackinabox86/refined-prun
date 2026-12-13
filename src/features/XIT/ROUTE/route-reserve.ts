@@ -90,6 +90,21 @@ export function heldStock(
   return held;
 }
 
+// What the reserve needs beyond the stock.
+export function reserveShortfall(
+  stock: Readonly<Record<string, number>>,
+  reserve: Readonly<Record<string, number>> | undefined,
+) {
+  const short: Record<string, number> = {};
+  for (const [ticker, amount] of Object.entries(reserve ?? {})) {
+    const missing = amount - (stock[ticker] ?? 0);
+    if (missing > 0) {
+      short[ticker] = missing;
+    }
+  }
+  return short;
+}
+
 export interface RouteStockDraw {
   ticker: string;
   held: number;

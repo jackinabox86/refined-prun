@@ -253,6 +253,18 @@ The reverse also holds: a step parked in `await waitAct()` when the machine move
 SKIP, or a self-skip from a reactive watcher) never resumes, and everything after that await
 — listener cleanup included — is dropped. Do teardown before the skip, not after the await.
 
+### CX Stock Held for Routes
+
+A package never draws CX stock below what the running routes held when it started, and never
+refills stock that was already short: only Route Restock does that. `state.WAR` is the stock the
+package may use, `state.routeHeld` the floor, `state.routeShort` what the routes still lack.
+
+- An action that takes CX stock deducts it from `state.WAR`, or a later CX Buy counts it again
+  and buys too little. Loads the package makes without a buy go in the CX Buy's `claimedCXInv`.
+- An `MTRA_TRANSFER` out of a CX warehouse gets `routeHeld`, so its warning compares with the
+  same floor the buy used. Comparing with the routes' full need warns even when the package
+  bought everything it loads. A skipped or short buy still warns.
+
 ### Reminder Pauses in ACT Steps
 
 When a step needs the player to do something manually in a companion buffer before the

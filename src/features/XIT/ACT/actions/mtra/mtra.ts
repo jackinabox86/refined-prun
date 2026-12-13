@@ -12,6 +12,7 @@ import { Config, CX_BUY_ONLY_DEST } from '@src/features/XIT/ACT/actions/mtra/con
 import { shouldEmitAutoSfc } from '@src/features/XIT/ACT/actions/mtra/auto-sfc';
 import { AssertFn, configurableValue } from '@src/features/XIT/ACT/shared-types';
 import { generateAgentIds } from '@src/features/XIT/ACT/agent-sync';
+import { exchangeOfStore } from '@src/features/XIT/ROUTE/route-stock-guard';
 import { pickupGroupName } from '@src/features/XIT/ACT/material-groups/resupply/milk-run';
 
 function extraStringList(data: UserData.ActionData, key: string) {
@@ -124,6 +125,8 @@ act.addAction<Config>({
         log.info('Group covers the entire cargo hold — unloading via SHPI instead of MTRA');
         emitStep(SHPI_UNLOAD({ shipId: origin.addressableId }));
       } else {
+        const exchange = exchangeOfStore(origin);
+        const held = exchange === undefined ? undefined : ctx.state.routeHeld[exchange];
         for (const ticker of Object.keys(materials)) {
           emitStep(
             MTRA_TRANSFER({
@@ -131,6 +134,7 @@ act.addAction<Config>({
               to: dest.id,
               ticker,
               amount: materials[ticker],
+              routeHeld: held === undefined ? undefined : (held[ticker.toUpperCase()] ?? 0),
             }),
           );
         }

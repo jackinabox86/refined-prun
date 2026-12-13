@@ -51,6 +51,12 @@ act.addAction<Config>({
 
     // Take out materials in CX inventory if requested
     if ((data.useCXInv ?? true) && exchange) {
+      // Stock that transfers without a buy will load is not there for this buy.
+      for (const [mat, amount] of Object.entries(data.claimedCXInv ?? {})) {
+        if (state.WAR[exchange][mat] !== undefined) {
+          state.WAR[exchange][mat] = Math.max(0, state.WAR[exchange][mat] - amount);
+        }
+      }
       for (const mat of Object.keys(materials)) {
         for (const CXMat of Object.keys(state.WAR[exchange])) {
           if (CXMat === mat) {
@@ -71,9 +77,16 @@ act.addAction<Config>({
       }
       // WAR already leaves out what the routes will load; say why it is bought anyway.
       const held = state.routeHeld[exchange] ?? {};
+      const short = state.routeShort[exchange] ?? {};
       for (const mat of Object.keys(materials)) {
         if ((held[mat] ?? 0) > 0) {
-          log.info(`${fixed0(held[mat]!)} ${mat} on ${exchange} is held for routes`);
+          let message = `${fixed0(held[mat]!)} ${mat} on ${exchange} is held for routes`;
+          if ((short[mat] ?? 0) > 0) {
+            message +=
+              `, ${fixed0(short[mat]!)} short of the ${fixed0(held[mat]! + short[mat]!)} ` +
+              'they need (RESTOCK in XIT ROUTEBURN buys the rest)';
+          }
+          log.info(message);
         }
       }
     }

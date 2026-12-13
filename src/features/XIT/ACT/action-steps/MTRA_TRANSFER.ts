@@ -20,6 +20,9 @@ interface Data {
   // Reminder pause: prefill data.amount, then waitAct with actDelayMs 2000 so the
   // player adjusts the amount in the MTRA buffer before clicking the re-armed ACT.
   playerReview?: boolean;
+  // What the routes held of this ticker in the origin when the package started.
+  // Without it, the route stock warning compares with everything the routes need.
+  routeHeld?: number;
 }
 
 export const MTRA_TRANSFER = act.addActionStep<Data>({
@@ -129,7 +132,13 @@ export const MTRA_TRANSFER = act.addActionStep<Data>({
     const transferButton = await $(tile.anchor, C.Button.btn);
 
     // Taking from a CX warehouse below what its routes hold asks first.
-    await guardRouteStock(ctx.actTile.anchor, from, { [ticker]: Number(amountInput.value) }, log);
+    await guardRouteStock(
+      ctx.actTile.anchor,
+      from,
+      { [ticker]: Number(amountInput.value) },
+      log,
+      data.routeHeld === undefined ? undefined : { [ticker]: data.routeHeld },
+    );
 
     if (playerReview) {
       await waitAct(`Adjust ${ticker} amount in MTRA, then ACT (or SKIP)`, { actDelayMs: 2000 });

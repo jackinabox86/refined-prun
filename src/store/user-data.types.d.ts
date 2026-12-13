@@ -98,6 +98,8 @@ declare namespace UserData {
     buyPartial?: boolean;
     exchange?: string;
     useCXInv?: boolean;
+    // CX stock the package's other transfers take without a buy, which this buy may not count.
+    claimedCXInv?: Record<string, number>;
     priceLimits?: Record<string, number>;
 
     buyMissingFuel?: boolean;
