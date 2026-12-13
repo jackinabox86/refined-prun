@@ -700,6 +700,8 @@ function execute() {
   const groups: UserData.MaterialGroupData[] = [];
   const cxBuyActions: UserData.ActionData[] = [];
   const exchangeBills = new Map<string, Record<string, number>>();
+  // Loads with CX off, which take what the warehouse has and buy nothing.
+  const unboughtBills = new Map<string, Record<string, number>>();
   const byShip = new Map<string, ShipWork[]>();
   const usedGroupNames = new Set<string>();
 
@@ -742,10 +744,9 @@ function execute() {
           planet: base.naturalId,
           materials,
         });
-        if (config.cxBuy) {
-          const code = dispatchShip.exchangeCode;
-          exchangeBills.set(code, mergeBills(exchangeBills.get(code), materials)!);
-        }
+        const code = dispatchShip.exchangeCode;
+        const bills = config.cxBuy ? exchangeBills : unboughtBills;
+        bills.set(code, mergeBills(bills.get(code), materials)!);
       }
       let list = byShip.get(shipId);
       if (!list) {
@@ -813,13 +814,14 @@ function execute() {
       }
       for (const [consumerId, sourced] of plan.sourcedByConsumer) {
         const consumer = stops.find(x => x.naturalId === consumerId);
-        if (!consumer?.config.cxBuy) {
+        if (!consumer) {
           continue;
         }
         const code = consumer.dispatchShip.exchangeCode;
-        const buy = exchangeBills.get(code);
-        if (buy) {
-          exchangeBills.set(code, subtractMaterials(buy, sourced));
+        const bills = consumer.config.cxBuy ? exchangeBills : unboughtBills;
+        const bill = bills.get(code);
+        if (bill) {
+          bills.set(code, subtractMaterials(bill, sourced));
         }
       }
     }
@@ -876,6 +878,7 @@ function execute() {
       group: groupName,
       exchange: code,
       useCXInv: true,
+      claimedCXInv: unboughtBills.get(code),
       skippable: true,
     });
   }

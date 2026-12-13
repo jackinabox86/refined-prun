@@ -6,7 +6,12 @@ import { allExchangesValue, getRefuelOrigins } from '@src/features/XIT/ACT/actio
 import { CXPO_BUY } from '@src/features/XIT/ACT/action-steps/CXPO_BUY';
 import { fillAmount } from '@src/features/XIT/ACT/actions/cx-buy/utils';
 import { MTRA_TRANSFER } from '@src/features/XIT/ACT/action-steps/MTRA_TRANSFER';
-import { ActionStep, AssertFn, configurableValue } from '@src/features/XIT/ACT/shared-types';
+import {
+  ActionStep,
+  ActionStepGenerateContext,
+  AssertFn,
+  configurableValue,
+} from '@src/features/XIT/ACT/shared-types';
 import {
   atSameLocation,
   deserializeStorage,
@@ -55,7 +60,7 @@ act.addAction<Config>({
         return;
       }
       for (const origin of origins) {
-        refuelFromOrigin(origin, data, stlMaterial, ftlMaterial, log, emitStep, state.routeHeld);
+        refuelFromOrigin(origin, data, stlMaterial, ftlMaterial, log, emitStep, state);
       }
       return;
     }
@@ -64,7 +69,7 @@ act.addAction<Config>({
     const origin = deserializeStorage(serializedOrigin);
     assert(origin, 'Invalid origin');
 
-    refuelFromOrigin(origin, data, stlMaterial, ftlMaterial, log, emitStep, state.routeHeld);
+    refuelFromOrigin(origin, data, stlMaterial, ftlMaterial, log, emitStep, state);
   },
 });
 
@@ -75,13 +80,13 @@ function refuelFromOrigin(
   ftlMaterial: PrunApi.Material,
   log: Logger,
   emitStep: (step: ActionStep) => void,
-  routeHeld: Record<string, Record<string, number>>,
+  state: ActionStepGenerateContext<Config>['state'],
 ) {
   const originName = serializeStorage(origin);
   const exchangeCode = getExchangeCode(origin);
   const isCX = exchangeCode !== undefined;
   // Fuel the running routes will load at this exchange is not ours to hand out.
-  const held = isCX ? (routeHeld[exchangeCode] ?? {}) : {};
+  const held = isCX ? (state.routeHeld[exchangeCode] ?? {}) : {};
 
   const dockedStl =
     storagesStore.getByType('STL_FUEL_STORE')?.filter(x => atSameLocation(x, origin)) ?? [];
@@ -102,12 +107,21 @@ function refuelFromOrigin(
     return;
   }
 
+  // A later CX Buy in the package must not count the fuel these transfers take.
+  function claimCXStock(ticker: string, amount: number) {
+    const stock = exchangeCode === undefined ? undefined : state.WAR[exchangeCode];
+    if (stock?.[ticker] !== undefined) {
+      stock[ticker] = Math.max(0, stock[ticker] - amount);
+    }
+  }
+
   let presentStlFuel = Math.max(
     0,
     (origin.items.find(x => x.quantity?.material.ticker === stlMaterial.ticker)?.quantity?.amount ??
       0) - (held[stlMaterial.ticker] ?? 0),
   );
 
+  claimCXStock(stlMaterial.ticker, Math.min(presentStlFuel, totalStlRefuel));
   if (presentStlFuel < totalStlRefuel) {
     if (isCX && data.buyMissingFuel) {
       presentStlFuel += emitFuelPurchase(
@@ -128,6 +142,7 @@ function refuelFromOrigin(
       0) - (held[ftlMaterial.ticker] ?? 0),
   );
 
+  claimCXStock(ftlMaterial.ticker, Math.min(presentFtlFuel, totalFtlRefuel));
   if (presentFtlFuel < totalFtlRefuel) {
     if (isCX && data.buyMissingFuel) {
       presentFtlFuel += emitFuelPurchase(
@@ -153,6 +168,7 @@ function refuelFromOrigin(
         to: store.id,
         ticker: stlMaterial.ticker,
         amount,
+        routeHeld: isCX ? (held[stlMaterial.ticker] ?? 0) : undefined,
       }),
     );
     presentStlFuel -= amount;
@@ -169,6 +185,7 @@ function refuelFromOrigin(
         to: store.id,
         ticker: ftlMaterial.ticker,
         amount,
+        routeHeld: isCX ? (held[ftlMaterial.ticker] ?? 0) : undefined,
       }),
     );
     presentFtlFuel -= amount;

@@ -47,6 +47,13 @@ export interface ActionStepGenerateContext<TConfig>
         [mat: string]: number;
       };
     };
+    // What the running routes need beyond the stock there, per exchange. Only Route
+    // Restock buys it.
+    routeShort: {
+      [exchange: string]: {
+        [mat: string]: number;
+      };
+    };
     // Agent message ids handed out during this generation pass but not yet posted.
     // Every action generates its steps before any of them run, so the channel history
     // looks identical to all of them and can't keep two ships' chains apart on its own.

@@ -51,6 +51,12 @@ act.addAction<Config>({
 
     // Take out materials in CX inventory if requested
     if ((data.useCXInv ?? true) && exchange) {
+      // Stock that transfers without a buy will load is not there for this buy.
+      for (const [mat, amount] of Object.entries(data.claimedCXInv ?? {})) {
+        if (state.WAR[exchange][mat] !== undefined) {
+          state.WAR[exchange][mat] = Math.max(0, state.WAR[exchange][mat] - amount);
+        }
+      }
       for (const mat of Object.keys(materials)) {
         for (const CXMat of Object.keys(state.WAR[exchange])) {
           if (CXMat === mat) {

@@ -1,5 +1,9 @@
 import { cxRouteReserve } from '@src/features/XIT/ROUTE/cx-route-reserve';
-import { routeStockDraws, type RouteStockDraw } from '@src/features/XIT/ROUTE/route-reserve';
+import {
+  heldStock,
+  routeStockDraws,
+  type RouteStockDraw,
+} from '@src/features/XIT/ROUTE/route-reserve';
 import RouteStockWarning from '@src/features/XIT/ROUTE/RouteStockWarning.vue';
 import { getEntityNaturalIdFromAddress } from '@src/infrastructure/prun-api/data/addresses';
 import { exchangesStore } from '@src/infrastructure/prun-api/data/exchanges';
@@ -12,7 +16,7 @@ import { fixed0 } from '@src/utils/format';
 // (ACT's MTRA step, a contract FULFILL click). It never blocks: the player
 // dismisses it and carries on as they choose.
 
-function exchangeOfStore(store: PrunApi.Store) {
+export function exchangeOfStore(store: PrunApi.Store) {
   if (store.type !== 'WAREHOUSE_STORE') {
     return undefined;
   }
@@ -33,9 +37,13 @@ export function cxWarehouseStoreAt(location: string | undefined) {
 
 // What taking `take` out of `store` would leave below the route reserve there.
 // Undefined when the store is not a CX warehouse or nothing would drop below it.
+// `held` is what the routes had there when an ACT package started. Its buys only
+// replace what it loads, so stock that was already short is not its doing. A skipped
+// or short buy still takes the stock below `held`.
 export function routeStockShortfall(
   store: PrunApi.Store | undefined,
   take: Readonly<Record<string, number>>,
+  held?: Readonly<Record<string, number>>,
 ) {
   if (store === undefined) {
     return undefined;
@@ -54,7 +62,8 @@ export function routeStockShortfall(
       stock[item.quantity.material.ticker] = item.quantity.amount;
     }
   }
-  const draws = routeStockDraws(stock, take, reserve);
+  const floor = held === undefined ? reserve : heldStock(held, reserve);
+  const draws = routeStockDraws(stock, take, floor);
   return draws.length > 0 ? { exchange, draws } : undefined;
 }
 
@@ -72,8 +81,9 @@ export async function guardRouteStock(
   store: PrunApi.Store | undefined,
   take: Readonly<Record<string, number>>,
   log: { warning: (message: string) => void },
+  held?: Readonly<Record<string, number>>,
 ) {
-  const shortfall = routeStockShortfall(store, take);
+  const shortfall = routeStockShortfall(store, take, held);
   if (shortfall === undefined) {
     return;
   }
