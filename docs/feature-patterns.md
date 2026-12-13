@@ -264,6 +264,8 @@ package may use, `state.routeHeld` the floor, `state.routeShort` what the routes
 - An `MTRA_TRANSFER` out of a CX warehouse gets `routeHeld`, so its warning compares with the
   same floor the buy used. Comparing with the routes' full need warns even when the package
   bought everything it loads. A skipped or short buy still warns.
+- Stock that was already short gets one warning per package, logged before the first step, which
+  points to RESTOCK in XIT ROUTEBURN.
 
 ### Reminder Pauses in ACT Steps
 

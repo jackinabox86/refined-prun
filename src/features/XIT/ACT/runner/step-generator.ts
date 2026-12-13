@@ -10,6 +10,7 @@ import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
 import { act } from '@src/features/XIT/ACT/act-registry';
 import { cxRouteReserve } from '@src/features/XIT/ROUTE/cx-route-reserve';
 import { heldStock, reserveShortfall, withoutReserve } from '@src/features/XIT/ROUTE/route-reserve';
+import { exchangeOfStore } from '@src/features/XIT/ROUTE/route-stock-guard';
 import { ROUTE_RESTOCK_PACKAGE } from '@src/features/XIT/ROUTE/restock-package';
 
 interface StepGeneratorOptions {
@@ -89,6 +90,10 @@ export class StepGenerator {
       this.log.error('No actions were generated');
       fail = true;
     }
+    const lowStock = describeLowRouteStock(steps, state.routeShort);
+    if (lowStock !== undefined) {
+      this.log.warning(lowStock);
+    }
     return { steps, fail };
   }
 
@@ -159,6 +164,39 @@ export class StepGenerator {
       setPrices: prices => this.groupPrices.set(name!, prices),
     });
   }
+}
+
+// One warning for the whole package when a CX warehouse it loads from was already
+// short of what the routes need. Its buys only replace what it loads.
+function describeLowRouteStock(
+  steps: readonly ActionStep[],
+  routeShort: Readonly<Record<string, Record<string, number>>>,
+) {
+  const exchanges = new Set<string>();
+  for (const step of steps) {
+    if (step.type !== 'MTRA_TRANSFER') {
+      continue;
+    }
+    const origin = storagesStore.getById((step as ActionStep & { from: string }).from);
+    const exchange = origin && exchangeOfStore(origin);
+    if (exchange !== undefined) {
+      exchanges.add(exchange);
+    }
+  }
+  const low: string[] = [];
+  for (const exchange of exchanges) {
+    const count = Object.keys(routeShort[exchange] ?? {}).length;
+    if (count > 0) {
+      low.push(`${exchange} (${count} material${count === 1 ? '' : 's'})`);
+    }
+  }
+  if (low.length === 0) {
+    return undefined;
+  }
+  return (
+    `Route stock is low on ${low.join(', ')}. This package will not refill it. ` +
+    'Use RESTOCK in XIT ROUTEBURN.'
+  );
 }
 
 // With holdRouteStock, CX stock the running routes will load within the

@@ -170,10 +170,10 @@ describe('route stock held back from an ACT package', () => {
     seed(stock);
     const { steps, lines } = await generate(groups, [buy, ...loadActions]);
     expect(run(steps, stock)).toEqual({ left: stock, warnings: [] });
-    expect(lines).toContain(
-      '[Buy AI1] 189 H2O on AI1 is held for routes, 160 short of the 349 they need ' +
-        '(RESTOCK in XIT ROUTEBURN buys the rest)',
-    );
+    expect(lines.filter(x => x.startsWith('Route stock is low'))).toEqual([
+      'Route stock is low on AI1 (2 materials). This package will not refill it. ' +
+        'Use RESTOCK in XIT ROUTEBURN.',
+    ]);
   });
 
   it('still warns when the buys are skipped', async () => {
@@ -190,11 +190,12 @@ describe('route stock held back from an ACT package', () => {
   it('does not count stock that a load with CX off takes', async () => {
     Object.assign(reserve, { RAT: 100 });
     seed({ RAT: 200 });
-    const { steps } = await generate(
+    const { steps, lines } = await generate(
       { 'Load 3kA': { RAT: 80 }, 'Load 2kB': { RAT: 70 }, 'Buy AI1': { RAT: 70 } },
       [{ ...buy, claimedCXInv: { RAT: 80 } }, ...loadActions],
     );
     expect(run(steps, { RAT: 200 })).toEqual({ left: { RAT: 100 }, warnings: [] });
+    expect(lines.filter(x => x.startsWith('Route stock is low'))).toEqual([]);
   });
 
   it('does not count fuel that Refuel already took', async () => {

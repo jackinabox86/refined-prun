@@ -77,16 +77,9 @@ act.addAction<Config>({
       }
       // WAR already leaves out what the routes will load; say why it is bought anyway.
       const held = state.routeHeld[exchange] ?? {};
-      const short = state.routeShort[exchange] ?? {};
       for (const mat of Object.keys(materials)) {
         if ((held[mat] ?? 0) > 0) {
-          let message = `${fixed0(held[mat]!)} ${mat} on ${exchange} is held for routes`;
-          if ((short[mat] ?? 0) > 0) {
-            message +=
-              `, ${fixed0(short[mat]!)} short of the ${fixed0(held[mat]! + short[mat]!)} ` +
-              'they need (RESTOCK in XIT ROUTEBURN buys the rest)';
-          }
-          log.info(message);
+          log.info(`${fixed0(held[mat]!)} ${mat} on ${exchange} is held for routes`);
         }
       }
     }
