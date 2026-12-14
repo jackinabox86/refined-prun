@@ -6,6 +6,7 @@ import {
   splitOwnerId,
 } from '@src/infrastructure/prun-ui/companion-buffer';
 import { matchBufferSize } from '@src/infrastructure/prun-ui/buffer-sizes';
+import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
 import { sfcCompanionCommand } from '@src/features/basic/shpi-sfc-companion-command';
 import { sfcCompanionFit } from '@src/features/basic/shpi-sfc-companion-layout';
 
@@ -35,13 +36,17 @@ function onSfcCompanionReady(tile: PrunTile) {
     return;
   }
 
-  void fitShpiSfcCompanion(tile);
-  subscribe($$(tile.anchor, C.MissionPlan.table), () => {
-    void fitShpiSfcCompanion(tile);
-  });
-  subscribe($$(tile.anchor, C.MissionPlan.stats), () => {
-    void fitShpiSfcCompanion(tile);
-  });
+  // Columns are fitted only for a flight already underway when SFC opens. Picking a destination,
+  // or starting the flight, must not change the width of a window the player is working in.
+  let fitColumns = true;
+  const fit = () => {
+    fitColumns &&= isInFlight(tile);
+    void fitShpiSfcCompanion(tile, fitColumns);
+  };
+
+  fit();
+  subscribe($$(tile.anchor, C.MissionPlan.table), fit);
+  subscribe($$(tile.anchor, C.MissionPlan.stats), fit);
   subscribe($$(tile.anchor, C.ActionConfirmationOverlay.container), () => {
     scrollCompanionToTop(tile);
   });
@@ -56,6 +61,11 @@ function onSfcCompanionReady(tile: PrunTile) {
     },
     true,
   );
+}
+
+function isInFlight(tile: PrunTile) {
+  const flightId = shipsStore.getByRegistration(tile.parameter)?.flightId;
+  return flightId !== undefined && flightId !== null;
 }
 
 function isShpiCompanion(tile: PrunTile) {
@@ -91,7 +101,7 @@ function scrollCompanionToTop(tile: PrunTile) {
   scroll.scrollTop = 0;
 }
 
-async function fitShpiSfcCompanion(tile: PrunTile, pass = 0) {
+async function fitShpiSfcCompanion(tile: PrunTile, fitColumns: boolean, pass = 0) {
   const windowEl = tile.frame.closest(`.${C.Window.window}`);
   const ownerId = splitOwnerId(windowEl);
   if (windowEl === null || ownerId === undefined) {
@@ -113,7 +123,7 @@ async function fitShpiSfcCompanion(tile: PrunTile, pass = 0) {
     currentWidth: parsePx(body.style.width),
     currentHeight: Math.max(parsePx(body.style.height), openHeight(tile, windowEl)),
     sfcPaneWidth: tile.container.getBoundingClientRect().width,
-    columnShortfall: measureColumnShortfall(tile),
+    columnShortfall: fitColumns ? measureColumnShortfall(tile) : 0,
     etaHidden: etaHidden(tile),
   });
   if (
@@ -126,7 +136,7 @@ async function fitShpiSfcCompanion(tile: PrunTile, pass = 0) {
   // The first pass sizes from a narrow pane, whose scrollbar eats width the
   // measurement cannot see. One more pass clears that leftover.
   if (pass === 0) {
-    await fitShpiSfcCompanion(tile, 1);
+    await fitShpiSfcCompanion(tile, fitColumns, 1);
   }
 }
 

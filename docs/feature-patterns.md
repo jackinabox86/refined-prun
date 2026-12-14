@@ -545,10 +545,12 @@ POPI details shift-click feature, GOVBURN's planet view, and SHPI's shift-click 
 context item (same gesture as the SHPI INV / WAR buttons). Only intercept when
 `canOpenCompanion(tile)` is true so a docked screen tile still gets the game's plain
 click. The SHPI companion keeps the measured SHPI pane width. Its SFC pane is at least
-1.25× the fallback companion width, and wider when a flight-table cell would wrap.
+1.25× the fallback companion width. It widens to unwrap the flight table only for a ship
+already in flight when SFC opens; picking a destination or starting a flight never changes
+the width, so a planned route's long leg names wrap.
 The window opens at SHPI's own height and grows only until `C.MissionPlan.stats` (the ETA
 summary, above the route steps) is in view. A ship in flight fits its ETA in about 300px; the
-planning form with a destination set needs about 500px, so a taller opening height is empty
+planning form with a destination set needs about 520px, so a taller opening height is empty
 space until a destination is picked. Clicking
 Start in that companion sets the pane's `C.ScrollView.view` `scrollTop` to 0 so the
 confirmation overlay, which mounts inside that scroller, is on screen.
