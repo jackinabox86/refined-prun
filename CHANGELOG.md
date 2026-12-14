@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.14
+
 ### Added
 
 - `XIT HQUC`: Pick a base and press HQACT to buy the HQ upgrade materials at an exchange you choose, load them onto a ship there, and open its SFC to that base.
