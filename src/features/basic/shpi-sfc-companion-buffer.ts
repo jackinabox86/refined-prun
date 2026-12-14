@@ -9,8 +9,6 @@ import { matchBufferSize } from '@src/infrastructure/prun-ui/buffer-sizes';
 import { sfcCompanionCommand } from '@src/features/basic/shpi-sfc-companion-command';
 import { sfcCompanionFit } from '@src/features/basic/shpi-sfc-companion-layout';
 
-const SFC_HEIGHT_SCALE = 1.8;
-
 function onTileReady(tile: PrunTile) {
   subscribe($$(tile.frame, C.ContextControls.item), item => {
     item.addEventListener(
@@ -23,12 +21,9 @@ function onTileReady(tile: PrunTile) {
         }
         e.preventDefault();
         e.stopPropagation();
-        // SFC lists many flights; give it 1.8x the SHPI window height (1.5x, then another 20%) and a
-        // 25% wider pane. The SHPI pane keeps its width. The SFC tile then fits columns and the ETA row.
-        void openCompanionBuffer(tile, command, {
-          heightScale: SFC_HEIGHT_SCALE,
-          companionWidthScale: 1.25,
-        });
+        // The SFC pane opens 25% wider, at the SHPI window's own height. The SHPI pane keeps its
+        // width. The SFC tile then fits columns and grows the window only as far as the ETA row.
+        void openCompanionBuffer(tile, command, { companionWidthScale: 1.25 });
       },
       true,
     );
@@ -143,7 +138,7 @@ function openHeight(tile: PrunTile, windowEl: Element) {
     return 0;
   }
   const sfcHeight = matchBufferSize(tile.fullCommand)?.[1] ?? 0;
-  return Math.round(Math.max(base, sfcHeight) * SFC_HEIGHT_SCALE);
+  return Math.max(base, sfcHeight);
 }
 
 function siblingPane(tile: PrunTile) {
