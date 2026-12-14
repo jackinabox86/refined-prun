@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Added
+
+- `XIT HQUC`: Pick a base and press HQACT to buy the HQ upgrade materials at an exchange you choose, load them onto a ship there, and open its SFC to that base.
+- `XIT DISPATCH`: A base can take two ships. The first one you drop fills first, and only what does not fit goes on the second. Fit uses both holds combined. Both ships are sent, even if the second has nothing to carry.
+- `XIT DISPATCH`: Sort bases by DYNAMIC (the XIT BS sort, now the default) or BURN. Your choice is remembered. A dragged order lasts until you reopen DISPATCH.
+- `XIT ROUTECONFIG`: A Materials column sets each base to All, Workforce, or Production supplies, like XIT DISPATCH. ROUTEBURN and SET ROUTE follow it.
+- `XIT ROUTECONFIG`: EXPORT includes the linked game route's `RT` id, and importing links the new route to that game route. If no saved game route matches, choose IMPORT ANYWAY (unlinked) or SKIP.
+- `XIT ACT` / `XIT AGENT`: A material group can offload at a station, into your warehouse there. Set its planet to the station, such as `ANT`.
+- `oog-no-loan-fulfill`: Hides the fulfill button on loan repayments in XIT CONTS and XIT CONTC. Off by default.
+
+### Changed
+
+- `XIT DISPATCH`: Opens tall enough to show every base, up to the bottom of the screen. A XIT SET Buffers rule still sets its size.
+- `XIT ROUTECONFIG`: Supply Days and FIT work in steps of 0.01 days instead of 0.1, so FIT fills the hold more closely.
+- `shpi-sfc-companion-buffer`: The SFC companion widens to show every flight table column and grows to show the ETA summary. Clicking Start scrolls up to the confirmation.
+- `XIT ACT`: A package warns once at the start when an exchange it loads from is already short of route stock. Use RESTOCK in XIT ROUTEBURN to refill it.
+
+### Fixed
+
+- `XIT ROUTECONFIG`: SET ROUTE puts Unload all on the right stop when a route returns to its origin partway through, instead of on the first visit.
+- `XIT ACT` / `XIT DISPATCH`: The route stock warning no longer appears on every load when route stock was already short before the package started.
+- `prun-bugs`: Fixes a game memory leak of about 24 MB per hour, caused by the loading screen's lights still running after it closes.
+
 ## 1.1.13
 
 ### Added
