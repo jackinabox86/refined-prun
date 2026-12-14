@@ -17,14 +17,12 @@
 - `XIT DISPATCH`: Opens tall enough to show every base, up to the bottom of the screen. A XIT SET Buffers rule still sets its size.
 - `XIT ROUTECONFIG`: Supply Days and FIT work in steps of 0.01 days instead of 0.1, so FIT fills the hold more closely.
 - `shpi-sfc-companion-buffer`: The SFC companion widens to show every flight table column and grows to show the ETA summary. Clicking Start scrolls up to the confirmation.
-- `XIT AGENT`: Stops on a multi-stop trip open in order. A later stop waits until the earlier ones are done or dismissed.
 - `XIT ACT`: A package warns once at the start when an exchange it loads from is already short of route stock. Use RESTOCK in XIT ROUTEBURN to refill it.
 
 ### Fixed
 
 - `XIT ROUTECONFIG`: SET ROUTE puts Unload all on the right stop when a route returns to its origin partway through, instead of on the first visit.
 - `XIT ACT` / `XIT DISPATCH`: The route stock warning no longer appears on every load when route stock was already short before the package started.
-- `XIT ACT` / `XIT DISPATCH`: CX Buy no longer buys too little when Refuel or a DISPATCH load with CX off takes from the same exchange stock.
 - `prun-bugs`: Fixes a game memory leak of about 24 MB per hour, caused by the loading screen's lights still running after it closes.
 
 ## 1.1.13
