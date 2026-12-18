@@ -213,3 +213,127 @@ describe('unload-all step', () => {
     ]);
   });
 });
+
+describe('store target', () => {
+  it('reads from and into at the end of a load or unload step', () => {
+    expect(parseRouteStep('load DW 0 capacity retain 500 from warehouse')).toEqual({
+      ok: true,
+      step: {
+        kind: 'load',
+        ticker: 'DW',
+        min: { mode: 'units', amount: 0 },
+        max: { mode: 'capacity' },
+        retain: 500,
+        target: 'warehouse',
+      },
+    });
+    expect(parseRouteStep('unload DW all all INTO Base')).toEqual({
+      ok: true,
+      step: {
+        kind: 'unload',
+        ticker: 'DW',
+        min: { mode: 'all' },
+        max: { mode: 'all' },
+        target: 'base',
+      },
+    });
+  });
+
+  it('keeps steps without a target as before', () => {
+    const parsed = parseRouteStep('unload DW all all');
+    expect(parsed.ok && 'target' in parsed.step).toBe(false);
+  });
+
+  it('reads unload all, with or without a target', () => {
+    expect(parseRouteStep('unload all')).toEqual({ ok: true, step: { kind: 'unload-all' } });
+    expect(parseRouteStep('unload all into both')).toEqual({
+      ok: true,
+      step: { kind: 'unload-all', target: 'both' },
+    });
+    expect(parseRouteStep('unload ALL 1 2').ok && parseRouteStep('unload ALL 1 2')).toMatchObject({
+      step: { kind: 'unload', ticker: 'ALL' },
+    });
+  });
+
+  it('refuses a wrong word or value', () => {
+    expect(parseRouteStep('load DW 1 2 into base').ok).toBe(false);
+    expect(parseRouteStep('unload DW all all from base').ok).toBe(false);
+    expect(parseRouteStep('unload DW all all into ship').ok).toBe(false);
+    expect(parseRouteStep('unload all from base').ok).toBe(false);
+    expect(parseRouteStep('unload all into').ok).toBe(false);
+  });
+
+  it('shows the target in the summary', () => {
+    expect(stepSummary({ kind: 'unload-all', target: 'warehouse' })).toBe(
+      'Unload all carried into warehouse',
+    );
+    expect(
+      stepSummary({
+        kind: 'load',
+        ticker: 'RAT',
+        min: { mode: 'units', amount: 0 },
+        max: { mode: 'capacity' },
+        retain: 120,
+        target: 'both',
+      }),
+    ).toBe('Load excess RAT, retain 120 from base and warehouse');
+  });
+
+  it('carries the target through the payload', () => {
+    const parsed = parseRoutePayload(
+      JSON.stringify({
+        stops: [
+          {
+            query: 'ANT',
+            steps: [
+              {
+                kind: 'load',
+                ticker: 'DW',
+                min: { mode: 'units', amount: 0 },
+                max: { mode: 'capacity' },
+                target: 'warehouse',
+              },
+            ],
+          },
+          {
+            query: 'ZV-759c',
+            steps: [
+              {
+                kind: 'unload',
+                ticker: 'DW',
+                min: { mode: 'all' },
+                max: { mode: 'all' },
+                target: 'base',
+              },
+              { kind: 'unload-all', target: 'base' },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+    expect(parsed.spec.stops.flatMap(x => x.steps).map(x => 'target' in x && x.target)).toEqual([
+      'warehouse',
+      'base',
+      'base',
+    ]);
+  });
+
+  it('refuses an unknown target in the payload', () => {
+    const parsed = parseRoutePayload(
+      JSON.stringify({
+        stops: [
+          { query: 'ANT', steps: [{ kind: 'unload-all', target: 'ship' }] },
+          { query: 'ZV-759c', steps: [] },
+        ],
+      }),
+    );
+    expect(parsed).toEqual({
+      ok: false,
+      error: 'Route payload target must be base, warehouse, or both',
+    });
+  });
+});

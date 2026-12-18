@@ -128,6 +128,7 @@ tickers and words are not case-sensitive.
 | `load TICKER MIN MAX`                   | `load RAT 100 100`              | Load between MIN and MAX units. Each is a number or `capacity`.                         |
 | `load TICKER MIN MAX retain N`          | `load RAT 0 capacity retain 50` | Same, but leave N units at the location. This one takes everything above 50.             |
 | `unload TICKER MIN MAX`                 | `unload DW all all`             | Unload between MIN and MAX units. Each is a number or `all` (everything carried).       |
+| `unload all`                            | `unload all`                    | Unload everything the ship carries.                                                     |
 | `refuel TANK SOURCE MIN MAX`            | `refuel STL local capacity capacity` | TANK is `STL` or `FTL`; SOURCE is `ship` or `local`. MIN and MAX are units or `capacity`. |
 | `wait AMOUNT UNIT`                      | `wait 2 hours`                  | Pause at the stop. UNIT is `seconds`, `minutes`, `hours`, or `days`.                    |
 | `load shipment`                         | `load shipment`                 | Load every contract shipment bound for a later stop on the route.                       |
@@ -162,6 +163,24 @@ shared route. A route with no shipments just skips them.
 ```
 
 Like other stop steps, shipments are not counted by the cargo check, so leave room in the hold.
+
+### Base or warehouse
+
+At a stop with both a base and a warehouse, the game's Load from and Unload into rows choose
+which store a load, unload, or unload all uses. A new step uses base and warehouse. Add
+`from TARGET` to a load, or `into TARGET` to an unload or unload all, to choose one.
+TARGET is `base`, `warehouse`, or `both`.
+
+```json
+{
+  "stops": [
+    { "kind": "cx", "id": "AI1", "steps": ["load DW 0 capacity retain 500 from warehouse"] },
+    { "kind": "base", "id": "ZV-759c", "steps": ["unload DW all all into base", "unload all into warehouse"] }
+  ]
+}
+```
+
+A step with no target, or with `both`, keeps the game's default.
 
 ## A full example
 
