@@ -979,16 +979,15 @@ function selectShip(event: Event) {
           @update:model-value="onLoop">
           LOOP
         </RadioItem>
-        <span
+        <!-- RadioItem has one root element, so the tooltip lands on it; a wrapper breaks the row's alignment. -->
+        <RadioItem
+          :model-value="route.baseOnly === true"
+          horizontal
           data-tooltip="Planned loads and unloads at bases use the base only, not the planet's warehouse. Off uses both."
-          data-tooltip-position="bottom">
-          <RadioItem
-            :model-value="route.baseOnly === true"
-            horizontal
-            @update:model-value="onBaseOnly">
-            BASE ONLY
-          </RadioItem>
-        </span>
+          data-tooltip-position="bottom"
+          @update:model-value="onBaseOnly">
+          BASE ONLY
+        </RadioItem>
       </template>
     </div>
     <div v-if="shareOpen" :class="$style.share">
