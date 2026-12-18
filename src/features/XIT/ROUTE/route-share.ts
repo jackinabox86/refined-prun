@@ -24,6 +24,7 @@ export interface RouteShareJson {
   supplyDays?: number;
   loop: boolean;
   returnToOrigin?: boolean;
+  baseOnly?: boolean;
   wait?: { amount: number; unit: WaitUnit };
   rtId?: string;
 }
@@ -68,6 +69,9 @@ export function exportRoute(route: UserData.ShippingRoute): RouteShareJson {
   }
   if (route.returnToOrigin !== undefined) {
     json.returnToOrigin = route.returnToOrigin;
+  }
+  if (route.baseOnly === true) {
+    json.baseOnly = true;
   }
   if (route.wait !== undefined && route.wait.amount > 0) {
     json.wait = { amount: route.wait.amount, unit: route.wait.unit };
@@ -158,6 +162,15 @@ export function importRoute(text: string): RouteImportResult {
       return { ok: false, error: 'Invalid returnToOrigin (expected true or false).' };
     }
     route.returnToOrigin = json.returnToOrigin;
+  }
+  if (json.baseOnly !== undefined) {
+    if (typeof json.baseOnly !== 'boolean') {
+      return { ok: false, error: 'Invalid baseOnly (expected true or false).' };
+    }
+    // False is the default, so only true is kept.
+    if (json.baseOnly) {
+      route.baseOnly = true;
+    }
   }
   if (json.wait !== undefined) {
     const wait = importWait(json.wait);

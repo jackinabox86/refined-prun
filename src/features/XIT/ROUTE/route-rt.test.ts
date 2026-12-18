@@ -595,3 +595,51 @@ describe('parseRoutePayload', () => {
     );
   });
 });
+
+describe('base only', () => {
+  function targets(built: ReturnType<typeof buildRouteSpec>, index: number) {
+    if (!built.ok) {
+      throw new Error(built.error);
+    }
+    return (built.spec.stops[index]?.steps ?? []).map(step => ({
+      kind: step.kind,
+      target: 'target' in step ? step.target : undefined,
+    }));
+  }
+
+  it('targets the base on the planned steps at base stops only', () => {
+    const built = buildRouteSpec({ ...input(undefined), baseOnly: true });
+    expect(targets(built, 0).every(step => step.target === undefined)).toBe(true);
+    const base = targets(built, 1).filter(step => step.kind === 'load' || step.kind === 'unload');
+    expect(base.length).toBeGreaterThan(0);
+    expect(base.every(step => step.target === 'base')).toBe(true);
+    expect(targets(built, 1).find(step => step.kind === 'refuel')?.target).toBeUndefined();
+  });
+
+  it('leaves the stop own steps alone', () => {
+    const plain = input(undefined);
+    const stops = plain.stops.map((stop, index) =>
+      index === 1
+        ? {
+            ...stop,
+            steps: [
+              { kind: 'unload-all' as const },
+              { kind: 'unload-all' as const, target: 'warehouse' as const },
+            ],
+          }
+        : stop,
+    );
+    const steps = targets(buildRouteSpec({ ...plain, stops, baseOnly: true }), 1);
+    expect(steps.slice(-2)).toEqual([
+      { kind: 'unload-all', target: undefined },
+      { kind: 'unload-all', target: 'warehouse' },
+    ]);
+  });
+
+  it('adds no target when it is off', () => {
+    const built = buildRouteSpec(input(undefined));
+    for (const index of [0, 1, 2, 3]) {
+      expect(targets(built, index).every(step => step.target === undefined)).toBe(true);
+    }
+  });
+});

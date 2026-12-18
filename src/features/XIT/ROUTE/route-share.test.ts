@@ -250,3 +250,19 @@ describe('route import', () => {
     expect(importRoute(text)).toEqual({ ok: false, error });
   });
 });
+
+describe('base only', () => {
+  it('exports and imports it only when it is on', () => {
+    expect(exportRoute({ ...saved(), baseOnly: true }).baseOnly).toBe(true);
+    expect('baseOnly' in exportRoute(saved())).toBe(false);
+    const stops = '[{"kind":"cx","id":"AI1"},{"kind":"base","id":"ZV-759c"}]';
+    const on = importRoute(`{"stops":${stops},"baseOnly":true}`);
+    expect(on.ok && on.route.baseOnly).toBe(true);
+    const off = importRoute(`{"stops":${stops},"baseOnly":false}`);
+    expect(off.ok && 'baseOnly' in off.route).toBe(false);
+    expect(importRoute(`{"stops":${stops},"baseOnly":"yes"}`)).toEqual({
+      ok: false,
+      error: 'Invalid baseOnly (expected true or false).',
+    });
+  });
+});

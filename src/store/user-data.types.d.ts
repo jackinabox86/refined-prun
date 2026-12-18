@@ -319,6 +319,9 @@ declare namespace UserData {
     // A one-way route's answer to TRANSITS asking whether it ends back at the
     // origin. True added that final origin visit to stops. Absent means not asked.
     returnToOrigin?: boolean;
+    // True: the planned loads and unloads at base stops use the base store only, not
+    // the planet's warehouse. Absent means base and warehouse, the game's default.
+    baseOnly?: boolean;
     legs?: ShippingRouteLeg[];
     // Game route id (RT-…) recorded when ROUTECONFIG builds the route.
     rtId?: string;

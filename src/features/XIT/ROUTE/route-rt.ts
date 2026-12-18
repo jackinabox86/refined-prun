@@ -29,6 +29,8 @@ export interface RouteBuildLeg {
 export interface RouteBuildInput {
   stops: readonly RouteBuildStop[];
   loop: boolean | undefined;
+  // True: planned loads and unloads at base stops target the base store only.
+  baseOnly?: boolean;
   legs?: readonly RouteBuildLeg[];
   bills: readonly { id: string; bill: Record<string, number> }[];
   sourced: Record<string, number>;
@@ -158,6 +160,19 @@ function appendRouteWait(stops: RouteStop[], wait: RouteBuildInput['wait']) {
   }
   const minutes = Math.min(RT_WAIT_MAX_MINUTES, Math.max(1, Math.round(seconds / 60)));
   last.steps.push({ kind: 'wait', amount: minutes, unit: 'minutes' });
+}
+
+// Base only: the planned steps at a base stop skip the planet's warehouse. Runs before the
+// stop's own steps are added, which carry their own target. Exchanges keep the default.
+function targetBase(steps: RouteStep[], input: RouteBuildInput, id: string) {
+  if (input.baseOnly !== true || kindOf(input.stops, id) !== 'base') {
+    return;
+  }
+  for (const step of steps) {
+    if (step.kind === 'load' || step.kind === 'unload' || step.kind === 'unload-all') {
+      step.target = 'base';
+    }
+  }
 }
 
 function pushStopSteps(steps: RouteStep[], stop: RouteBuildStop | undefined) {
@@ -310,6 +325,7 @@ function buildSegmentedRouteSpec(
     if (i === last && !looping && !origin && segment !== undefined) {
       pushUnloadAll(steps, segmentOutputs(segment));
     }
+    targetBase(steps, input, id);
     const source = input.stops[i];
     pushStopSteps(steps, source);
     const named = source?.query?.trim();
@@ -374,6 +390,7 @@ export function buildRouteSpec(
     if (finalStop && !looping && !returnHome) {
       pushUnloadAll(steps, outputs);
     }
+    targetBase(steps, input, id);
     pushStopSteps(steps, input.stops[i]);
     const stop: RouteStop = { query: searchQuery(input.stops, id), steps };
     applyLeg(stop, arrivingLeg(input.legs, i, ids.length, looping));

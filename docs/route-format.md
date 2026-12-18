@@ -38,6 +38,7 @@ This loops AI1 → ZV-759c → AI1, and supplies ZV-759c from supply days.
 | `supplyDays`     | number, 0 or more | from flight times | How many days of consumption each base receives. Snapped to 0.01, at most 999.                                                        |
 | `loop`           | `true` / `false` | `true`             | `true` uses the game's Loop toggle, so the ship flies back to the first stop and starts again. `false` runs the stops once.            |
 | `returnToOrigin` | `true` / `false` | none               | Only on a one-way route. Records that TRANSITS was told the route ends back at its origin. The final origin visit is already in `stops`. |
+| `baseOnly`       | `true` / `false` | `false`            | `true` makes the plan's loads and unloads at bases use the base only, not the planet's warehouse. See [Base or warehouse](#base-or-warehouse). |
 | `wait`           | object           | none               | A pause after the last waypoint: `{"amount": 3, "unit": "days"}`. Units are `seconds`, `minutes`, `hours`, `days`. Amount 0 means no wait. |
 | `rtId`           | string           | none               | The linked game route's id, such as `rt-3243-advec`. See below.                                                                       |
 
@@ -181,6 +182,12 @@ TARGET is `base`, `warehouse`, or `both`.
 ```
 
 A step with no target, or with `both`, keeps the game's default.
+
+The steps the plan makes are on the default too. To keep the plan away from the warehouses at
+your bases, set `"baseOnly": true` on the route, or turn on **BASE ONLY** next to LOOP in
+ROUTECONFIG. Then the plan's loads, unloads, and unload all at base stops use the base only.
+Exchange stops, refuels, and a stop's own `steps` do not change. Run SET ROUTE again after you
+change it.
 
 ## A full example
 
