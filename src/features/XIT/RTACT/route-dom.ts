@@ -4,7 +4,9 @@ import {
   sourceLabel,
   stepCommandLabel,
   tankLabel,
+  targetLabel,
   type EditableStep,
+  type StoreTarget,
   type RefuelLimit,
   type RouteStep,
   type UnloadLimit,
@@ -468,6 +470,39 @@ function fillRetain(editor: Element, retain: number): void {
   selectAndChangeInputValue(input, String(retain));
 }
 
+function normalText(el: Element): string {
+  return (el.textContent ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// The Load from / Unload into row: the smallest element with the heading and all three words.
+// The heading carries an info icon, so the row is found by its words, not by the heading alone.
+function targetRow(editor: Element): Element | undefined {
+  const rows = Array.from(editor.querySelectorAll('*')).filter(el => {
+    const text = normalText(el);
+    return (
+      (text.includes('load from') || text.includes('unload into')) &&
+      text.includes('base and warehouse')
+    );
+  });
+  rows.sort((a, b) => normalText(a).length - normalText(b).length);
+  return rows[0];
+}
+
+// A new step starts on base and warehouse, so only base and warehouse need a click.
+export async function applyStoreTarget(
+  editor: Element,
+  target: StoreTarget | undefined,
+): Promise<void> {
+  if (target === undefined || target === 'both') {
+    return;
+  }
+  const row = targetRow(editor);
+  if (row === undefined) {
+    throw new Error('Could not find the Load from / Unload into row');
+  }
+  await clickModeWord(row, targetLabel(target));
+}
+
 export async function fillStepEditor(editor: Element, step: EditableStep): Promise<void> {
   if (step.kind === 'load' || step.kind === 'unload') {
     await fillMaterial(editor, step.ticker);
@@ -476,6 +511,7 @@ export async function fillStepEditor(editor: Element, step: EditableStep): Promi
     if (step.kind === 'load' && step.retain !== undefined) {
       fillRetain(editor, step.retain);
     }
+    await applyStoreTarget(editor, step.target);
     return;
   }
   if (step.kind === 'wait') {

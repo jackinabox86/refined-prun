@@ -38,6 +38,7 @@ This loops AI1 → ZV-759c → AI1, and supplies ZV-759c from supply days.
 | `supplyDays`     | number, 0 or more | from flight times | How many days of consumption each base receives. Snapped to 0.01, at most 999.                                                        |
 | `loop`           | `true` / `false` | `true`             | `true` uses the game's Loop toggle, so the ship flies back to the first stop and starts again. `false` runs the stops once.            |
 | `returnToOrigin` | `true` / `false` | none               | Only on a one-way route. Records that TRANSITS was told the route ends back at its origin. The final origin visit is already in `stops`. |
+| `baseOnly`       | `true` / `false` | `false`            | `true` makes the plan's loads and unloads at bases use the base only, not the planet's warehouse. See [Base or warehouse](#base-or-warehouse). |
 | `wait`           | object           | none               | A pause after the last waypoint: `{"amount": 3, "unit": "days"}`. Units are `seconds`, `minutes`, `hours`, `days`. Amount 0 means no wait. |
 | `rtId`           | string           | none               | The linked game route's id, such as `rt-3243-advec`. See below.                                                                       |
 
@@ -128,6 +129,7 @@ tickers and words are not case-sensitive.
 | `load TICKER MIN MAX`                   | `load RAT 100 100`              | Load between MIN and MAX units. Each is a number or `capacity`.                         |
 | `load TICKER MIN MAX retain N`          | `load RAT 0 capacity retain 50` | Same, but leave N units at the location. This one takes everything above 50.             |
 | `unload TICKER MIN MAX`                 | `unload DW all all`             | Unload between MIN and MAX units. Each is a number or `all` (everything carried).       |
+| `unload all`                            | `unload all`                    | Unload everything the ship carries.                                                     |
 | `refuel TANK SOURCE MIN MAX`            | `refuel STL local capacity capacity` | TANK is `STL` or `FTL`; SOURCE is `ship` or `local`. MIN and MAX are units or `capacity`. |
 | `wait AMOUNT UNIT`                      | `wait 2 hours`                  | Pause at the stop. UNIT is `seconds`, `minutes`, `hours`, or `days`.                    |
 | `load shipment`                         | `load shipment`                 | Load every contract shipment bound for a later stop on the route.                       |
@@ -162,6 +164,30 @@ shared route. A route with no shipments just skips them.
 ```
 
 Like other stop steps, shipments are not counted by the cargo check, so leave room in the hold.
+
+### Base or warehouse
+
+At a stop with both a base and a warehouse, the game's Load from and Unload into rows choose
+which store a load, unload, or unload all uses. A new step uses base and warehouse. Add
+`from TARGET` to a load, or `into TARGET` to an unload or unload all, to choose one.
+TARGET is `base`, `warehouse`, or `both`.
+
+```json
+{
+  "stops": [
+    { "kind": "cx", "id": "AI1", "steps": ["load DW 0 capacity retain 500 from warehouse"] },
+    { "kind": "base", "id": "ZV-759c", "steps": ["unload DW all all into base", "unload all into warehouse"] }
+  ]
+}
+```
+
+A step with no target, or with `both`, keeps the game's default.
+
+The steps the plan makes are on the default too. To keep the plan away from the warehouses at
+your bases, set `"baseOnly": true` on the route, or turn on **BASE ONLY** next to LOOP in
+ROUTECONFIG. Then the plan's loads, unloads, and unload all at base stops use the base only.
+Exchange stops, refuels, and a stop's own `steps` do not change. Run SET ROUTE again after you
+change it.
 
 ## A full example
 
