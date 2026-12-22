@@ -22,6 +22,7 @@ const {
   autoStart,
   hidePreview,
   closeWhenDone,
+  completed,
 } = defineProps<{
   pkg: UserData.ActionPackageData;
   afterExecute?: (
@@ -37,6 +38,9 @@ const {
   autoStart?: boolean;
   hidePreview?: boolean;
   closeWhenDone?: boolean;
+  // Called after a successful run. keepBufferOpen: the buffer still holds something the
+  // player needs, so a host that chains runs must not move on by itself.
+  completed?: (keepBufferOpen: boolean) => void;
 }>();
 
 const tile = useTile();
@@ -137,6 +141,7 @@ const runner = new ActionRunner({
     if (shouldAutoCloseActBuffer(true, keepOpen) || (closeWhenDone === true && !keepOpen)) {
       closePrunWindow(tile.window);
     }
+    completed?.(result.keepBufferOpen);
   },
   onStatusChanged: (title, keepReady) => {
     status.value = title;
@@ -162,6 +167,7 @@ function onConfigureClick() {
 }
 
 async function onPreviewClick() {
+  hasStarted = true;
   logScrolling.value = false;
   clearLog();
   isPreviewing.value = true;
@@ -171,6 +177,7 @@ async function onPreviewClick() {
 }
 
 function onExecuteClick() {
+  hasStarted = true;
   logScrolling.value = true;
   clearLog();
   actReady.value = false;
@@ -178,13 +185,20 @@ function onExecuteClick() {
   runner.execute(pkg, config.value, extraSteps);
 }
 
-onMounted(() => {
+// An automatic start happens at most once, and never after the player took over.
+let hasStarted = false;
+
+function tryAutoStart() {
   // A solo buffer splits on setup and remounts this package in the left pane; only
   // that instance owns the companion, so the one being split away must not start.
-  if (autoStart && !goingToSplit.value && !shouldShowConfigure.value) {
+  if (autoStart && !hasStarted && !goingToSplit.value && !shouldShowConfigure.value) {
     onExecuteClick();
   }
-});
+}
+
+onMounted(tryAutoStart);
+// A host can hold the start back until its data has loaded.
+watch(() => autoStart, tryAutoStart);
 
 function onCancelClick() {
   actReady.value = false;
@@ -237,6 +251,7 @@ function clearLog() {
         <PrunButton primary :disabled="!isValidConfig" @click="onConfigureApplyClick">
           APPLY
         </PrunButton>
+        <slot name="idle-actions" />
       </template>
       <template v-else-if="isPreviewing">
         <PrunButton v-if="needsConfigure" primary @click="onConfigureClick">CONFIGURE</PrunButton>
@@ -249,6 +264,7 @@ function clearLog() {
         <PrunButton primary :class="$style.executeButton" @click="onExecuteClick">
           EXECUTE
         </PrunButton>
+        <slot name="idle-actions" />
       </template>
       <template v-else>
         <PrunButton v-if="needsConfigure" primary disabled>CONFIGURE</PrunButton>

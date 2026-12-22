@@ -15,8 +15,15 @@ import { getPlanetBurn } from '@src/core/burn';
 import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 import { agentBaseDest, packageForAgentRun } from '@src/features/XIT/AGENT/package-for-agent-run';
 
+const props = defineProps<{
+  messageId?: string;
+  autoStart?: boolean;
+  keepOpenOnComplete?: () => boolean;
+  completed?: (keepBufferOpen: boolean) => void;
+}>();
+
 const parameters = useXitParameters();
-const messageId = parameters.join(' ');
+const messageId = props.messageId ?? parameters.join(' ');
 
 // Snapshot once: AGENT_DONE posts a completion marker mid-run, which drops this
 // message from agentReadyPackages (meant to hide it from AGENT next time, not kill
@@ -126,6 +133,28 @@ function onConfigChanged(next: ActionPackageConfig) {
   runConfig.value = next;
 }
 
+// Base store from MTRA dest — needed for the load phase.
+function resolveBaseStore(): PrunApi.Store | undefined {
+  if (entry === undefined) {
+    return undefined;
+  }
+  const resolved = deserializeStorage(agentBaseDest(entry.pkg, runConfig.value));
+  return resolved?.type === 'STORE' ? resolved : undefined;
+}
+
+// Without burn data every base item is offered as a load, including the supplies the
+// base needs, so an automatic start waits for it. EXECUTE stays available meanwhile.
+const canAutoStart = computed(() => {
+  if (!props.autoStart) {
+    return false;
+  }
+  const baseStore = resolveAgentShip() === undefined ? undefined : resolveBaseStore();
+  return (
+    baseStore === undefined ||
+    getPlanetBurn(sitesStore.getById(baseStore.addressableId)) !== undefined
+  );
+});
+
 const extraSteps = computed(() => {
   if (!entry) {
     return undefined;
@@ -140,9 +169,7 @@ const extraSteps = computed(() => {
     return steps;
   }
 
-  // Base store from MTRA dest — needed for the load phase.
-  const resolved = deserializeStorage(agentBaseDest(entry.pkg, runConfig.value));
-  const baseStore = resolved?.type === 'STORE' ? resolved : undefined;
+  const baseStore = resolveBaseStore();
 
   // Chain destination for OPEN_SFC (optional — SFC still opens without one).
   let destination: string | undefined;
@@ -174,5 +201,12 @@ const extraSteps = computed(() => {
     v-else-if="runPkg"
     :pkg="runPkg"
     :extra-steps="extraSteps"
-    :config-changed="onConfigChanged" />
+    :config-changed="onConfigChanged"
+    :auto-start="canAutoStart"
+    :keep-open-on-complete="keepOpenOnComplete"
+    :completed="completed">
+    <template #idle-actions>
+      <slot name="idle-actions" />
+    </template>
+  </ExecuteActionPackage>
 </template>

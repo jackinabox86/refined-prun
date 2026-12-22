@@ -65,6 +65,8 @@ const packages = computed(() =>
   })),
 );
 
+const hasReadyPackage = computed(() => packages.value.some(x => x.ready));
+
 function openPackage(messageId: string) {
   showBuffer(`XIT AGENT ${messageId}`);
 }
@@ -74,6 +76,14 @@ function openPackage(messageId: string) {
   <ActionBar>
     <PrunButton dark @click="showBuffer('XIT HELP AGT')">What is this?</PrunButton>
     <PrunButton primary :disabled="loading" @click="refresh">REFRESH</PrunButton>
+    <PrunButton
+      primary
+      :disabled="loading || !fetched || !hasReadyPackage"
+      data-tooltip="Run every open act in one buffer. Each step still needs an ACT click."
+      data-tooltip-position="bottom"
+      @click="showBuffer('XIT AGENT ALL')">
+      EXECUTE ALL
+    </PrunButton>
   </ActionBar>
   <div v-if="inaccessible">
     The "{{ channelIdentifier }}" channel isn't set up yet. Open

@@ -39,7 +39,8 @@ import { channelIdentifier } from '@src/infrastructure/prun-api/data/agent-chann
         </li>
         <li>
           After the ship lands, return to XIT AGT and click REFRESH. Click OPEN for that stop, then
-          EXECUTE, and follow the ACT prompts to unload supplies and load base output.
+          EXECUTE, and follow the ACT prompts to unload supplies and load base output. To run every
+          open stop one after another in a single buffer, click EXECUTE ALL instead.
         </li>
         <li>
           For a route with more stops, Agent fills in the next destination in SFC. Check and submit
