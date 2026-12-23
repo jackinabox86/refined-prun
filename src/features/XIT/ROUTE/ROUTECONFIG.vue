@@ -603,8 +603,8 @@ function onBaseOnly(on: boolean | undefined) {
   if (current === undefined) {
     return;
   }
-  // Absent means base and warehouse, so drop the field when the player turns it off.
-  current.baseOnly = on === true ? true : undefined;
+  // Absent means on, so only off is kept.
+  current.baseOnly = on === true ? undefined : false;
 }
 
 function setDays(days: number) {
@@ -828,7 +828,7 @@ function routeSpecForRt() {
   const built = buildRouteSpec({
     stops: buildStops,
     loop: current.loop,
-    baseOnly: current.baseOnly,
+    baseOnly: current.baseOnly !== false,
     legs: current.legs,
     bills: first.bases.map(base => ({ id: base.naturalId, bill: base.bill })),
     sourced: first.plan.sourced,
@@ -981,7 +981,7 @@ function selectShip(event: Event) {
         </RadioItem>
         <!-- RadioItem has one root element, so the tooltip lands on it; a wrapper breaks the row's alignment. -->
         <RadioItem
-          :model-value="route.baseOnly === true"
+          :model-value="route.baseOnly !== false"
           horizontal
           data-tooltip="Planned loads and unloads at bases use the base only, not the planet's warehouse. Off uses both."
           data-tooltip-position="bottom"

@@ -70,8 +70,8 @@ export function exportRoute(route: UserData.ShippingRoute): RouteShareJson {
   if (route.returnToOrigin !== undefined) {
     json.returnToOrigin = route.returnToOrigin;
   }
-  if (route.baseOnly === true) {
-    json.baseOnly = true;
+  if (route.baseOnly === false) {
+    json.baseOnly = false;
   }
   if (route.wait !== undefined && route.wait.amount > 0) {
     json.wait = { amount: route.wait.amount, unit: route.wait.unit };
@@ -167,9 +167,9 @@ export function importRoute(text: string): RouteImportResult {
     if (typeof json.baseOnly !== 'boolean') {
       return { ok: false, error: 'Invalid baseOnly (expected true or false).' };
     }
-    // False is the default, so only true is kept.
-    if (json.baseOnly) {
-      route.baseOnly = true;
+    // True is the default, so only false is kept.
+    if (!json.baseOnly) {
+      route.baseOnly = false;
     }
   }
   if (json.wait !== undefined) {
