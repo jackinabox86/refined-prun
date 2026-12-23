@@ -5,10 +5,17 @@ import { isEmpty } from 'ts-extras';
 import TaskList from '@src/features/XIT/TODO/TaskList.vue';
 import TaskLists from '@src/features/XIT/TODO/TaskLists.vue';
 import PrunButton from '@src/components/PrunButton.vue';
+import {
+  ensureNotificationTodoList,
+  notificationTodoListId,
+} from '@src/features/XIT/TODO/notification-todos';
 import { createId } from '@src/store/create-id';
 
 const parameters = useXitParameters();
 const name = parameters.join(' ');
+if (name.toUpperCase() === notificationTodoListId) {
+  ensureNotificationTodoList();
+}
 const list = computed(() => {
   const byId = userData.todo.find(x => x.id.toUpperCase().startsWith(parameters[0].toUpperCase()));
   if (byId) {

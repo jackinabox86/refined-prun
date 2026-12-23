@@ -7,6 +7,9 @@ import TaskEditor from '@src/features/XIT/TODO/EditTask.vue';
 import removeArrayElement from '@src/utils/remove-array-element';
 import TaskText from '@src/features/XIT/TODO/TaskText.vue';
 import { grip } from '@src/components/grip';
+import { openCompanionOrBuffer } from '@src/infrastructure/prun-ui/companion-buffer';
+import { markNotificationRead } from '@src/infrastructure/prun-ui/notification-mark-read';
+import { useTile } from '@src/hooks/use-tile';
 import GripChar from '@src/components/grip/GripChar.vue';
 
 const { list, subtask, task } = defineProps<{
@@ -16,6 +19,7 @@ const { list, subtask, task } = defineProps<{
 }>();
 
 const $style = useCssModule();
+const tile = useTile();
 
 const taskClass = computed(() => ({
   [$style.taskCompleted]: task.completed,
@@ -30,6 +34,13 @@ function onContentClick(ev: Event) {
     task: task,
     onDelete: () => removeArrayElement(list.tasks, task),
   });
+}
+
+async function onCommandClick(ev: MouseEvent) {
+  await openCompanionOrBuffer(tile, task.command!, ev);
+  if (task.alertId !== undefined) {
+    await markNotificationRead(task.alertId);
+  }
 }
 
 function onCheckmarkClick() {
@@ -58,6 +69,9 @@ function onCheckmarkClick() {
         :class="[$style.content, { [$style.contentCompleted]: task.completed }]"
         @click="onContentClick">
         <TaskText :text="task.text" />
+        <span v-if="task.command" :class="C.Link.link" @click.stop="onCommandClick">
+          {{ task.command }}
+        </span>
         <div v-if="task.dueDate" :class="$style.dueDate">
           {{ ddmmyyyy(task.dueDate) }}
           <span v-if="task.recurring">(every {{ task.recurring }}d)</span>

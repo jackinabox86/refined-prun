@@ -60,6 +60,16 @@ describe('oog-no-loan-fulfill default', () => {
   });
 });
 
+describe('nots-button-opens-xit-nots default', () => {
+  it('is off for an existing player and for a fresh install', () => {
+    const userData = appliedExcept(['23.12.2026 Disable nots-button-opens-xit-nots by default']);
+    userData.settings.disabled = ['act-auto-close'];
+    migrateUserData(userData);
+    expect(userData.settings.disabled).toEqual(['act-auto-close', 'nots-button-opens-xit-nots']);
+    expect(initialUserData.settings.disabled).toContain('nots-button-opens-xit-nots');
+  });
+});
+
 const FORCE_CX_BUY_ID = '28.09.2026 Make govburn force CX buy per planet';
 
 describe('govburn per-planet force CX buy migration', () => {

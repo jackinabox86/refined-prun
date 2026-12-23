@@ -1,5 +1,5 @@
 import { $ } from '@src/utils/select-dom';
-import { setBufferSize } from '@src/infrastructure/prun-ui/buffers';
+import { setBufferSize, showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { matchBufferSize } from '@src/infrastructure/prun-ui/buffer-sizes';
 import { clickElement, changeInputValue } from '@src/util';
 import { getPrunId } from '@src/infrastructure/prun-ui/attributes';
@@ -24,6 +24,17 @@ export function canOpenCompanion(tile: PrunTile) {
     tile.container.classList.contains(C.Window.body) ||
     tile.container.classList.contains(C.Node.child)
   );
+}
+
+// A plain click opens the command beside the tile, shift-click in its own buffer.
+// A tile docked on a screen sits among buffers the player placed there, so it
+// always gets a buffer.
+export async function openCompanionOrBuffer(tile: PrunTile, command: string, event: MouseEvent) {
+  if (event.shiftKey || tile.window === null || !canOpenCompanion(tile)) {
+    await showBuffer(command);
+    return;
+  }
+  await openCompanionBuffer(tile, command);
 }
 
 // The companionWidthScale option widens only the companion pane; the original buffer keeps its width.

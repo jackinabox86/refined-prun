@@ -1459,6 +1459,28 @@ Shift-click must open the same buffer a plain click opens, including those repla
 
 The browser's own shift-click default is separate from the game's handler: shift-**mousedown** extends the document text selection from the last caret position to the row, so the gesture painted most of the page blue. A capture `mousedown` listener on the same containers calls `preventDefault()` for the shift+left companion classification and nothing else. That cancels only the selection default — `click` still fires, so the alert is still marked read, and `preventDefault` does not stop propagation, so `focus-buffers-on-click`'s window `mousedown` listener still runs. Do not `stopPropagation` here for the same reason the click handler must not. Ctrl-click does not extend the selection, so it does not use that `preventDefault`.
 
+### XIT NOTS: the game's notification panel rebuilt from the store
+
+`XIT NOTS` renders `alertsStore` itself instead of decorating the game's `NOTS`, so it repeats three things the game's panel does. Read from the game bundle on 2026-12-23:
+
+- **Which alerts.** Only the active context's, without the types the player turned off in the in-game notification settings (`NOTIFICATIONS_CONFIG`, kept in `notificationConfigStore`).
+- **The sentence.** `L.Alert[type]` filled from `alert.data` (`src/core/alert-text.ts`). A government contract partner has no name in the payload.
+- **The click target.** `src/core/alert-command.ts` maps each type to a command. Most append the first 8 characters of `naturalId`; ship and motion targets use it whole. Commands from `registerNotificationClickCommand` come first.
+
+The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.
+
+Only the game can mark an alert read: it sends `ALERTS_MARK_AS_READ` from its own `NOTS` row, and the extension has no client write. `markNotificationRead` (`src/infrastructure/prun-ui/notification-mark-read.ts`) clicks that row in a hidden `NOTS` buffer, right after the player clicked the same notification. Three game rules shape it:
+
+- Closing a `NOTS` buffer marks every alert seen, so the hidden buffer stays open.
+- The game reuses a buffer that is already open. A player who asks for `NOTS` gets the hidden one raised, and the rise in `z-index` is the signal to show it. A buffer already on top is not raised, so the header button also shows it.
+- The row also opens the alert's target. The click holds Ctrl and Shift, which every `NOTS` feature ignores, and the window it opens is hidden and closed.
+
+A type the game adds without warning needs no release: it lands in the World tab labelled `OTHER`, with the game's own sentence when its parameters are known and a readable type name otherwise. It opens no buffer, but a click still marks it read. Add it to `PrunApi.AlertType`, and the compiler asks for its tab.
+
+`nots-button-opens-xit-nots` (off by default) sends the header button to `XIT NOTS`. The game's handler never runs, so the feature opens and closes a hidden `NOTS` to reset the counter the way the button does.
+
+The first companion splits the window, which remounts the panel in a new tile with a new id. State that must survive goes on `tile.window`, which the split keeps (`window-view.ts`).
+
 ---
 
 ## Tile Overlays

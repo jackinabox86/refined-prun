@@ -172,6 +172,10 @@ declare namespace UserData {
     days?: number;
     buildingAge?: number;
     subtasks?: Task[];
+    // Set on a task made from a notification in XIT NOTS.
+    alertId?: string;
+    // Buffer the task links to.
+    command?: string;
   }
 
   type TaskType = 'Text' | 'Resupply' | 'Repair';

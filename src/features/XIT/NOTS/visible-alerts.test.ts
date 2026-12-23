@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
+import { alertsByCategory } from '@src/features/XIT/NOTS/visible-alerts';
+
+// The real module reads `location` at import time.
+vi.mock('@src/infrastructure/prun-api/data/screens', () => ({ context: { value: undefined } }));
+
+function alert(id: string, type: PrunApi.AlertType, timestamp: number, contextId = 'company') {
+  return { id, type, contextId, time: { timestamp } };
+}
+
+describe('alertsByCategory', () => {
+  beforeEach(() => {
+    dispatch({ type: 'CLIENT_CONNECTION_OPENED' });
+    dispatch({ type: 'USER_DATA', data: { contexts: [{ id: 'company', type: 'COMPANY' }] } });
+  });
+
+  it('is undefined until the alerts arrive', () => {
+    expect(alertsByCategory.value).toBeUndefined();
+  });
+
+  it('splits by tab, newest first, for the active context only', () => {
+    dispatch({
+      type: 'ALERTS_ALERTS',
+      data: {
+        alerts: [
+          alert('old', 'SHIP_FLIGHT_ENDED', 1),
+          alert('new', 'SHIP_FLIGHT_ENDED', 2),
+          alert('trade', 'COMEX_TRADE', 3),
+          alert('gov', 'SHIP_FLIGHT_ENDED', 4, 'government'),
+        ],
+      },
+    });
+    expect(alertsByCategory.value!.FLEET.map(x => x.id)).toEqual(['new', 'old']);
+    expect(alertsByCategory.value!.MARKET.map(x => x.id)).toEqual(['trade']);
+    expect(alertsByCategory.value!.WORLD).toEqual([]);
+  });
+
+  it('leaves out types turned off in the game settings', () => {
+    dispatch({ type: 'ALERTS_ALERTS', data: { alerts: [alert('trade', 'COMEX_TRADE', 1)] } });
+    expect(alertsByCategory.value!.MARKET).toHaveLength(1);
+    dispatch({
+      type: 'NOTIFICATIONS_CONFIG',
+      data: { inGameAlertSettings: [{ alertType: 'COMEX_TRADE', isEnabled: false }] },
+    });
+    expect(alertsByCategory.value!.MARKET).toHaveLength(0);
+  });
+});
