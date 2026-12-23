@@ -267,6 +267,9 @@ export const alertTypeLabels: AlertTypeLabel[] = [
   },
 ];
 
+// For a type the game added after this list was written.
+export const unknownAlertTypeLabel = { label: 'OTHER', color: '#eeeeee' };
+
 const labelMap = new Map(alertTypeLabels.flatMap(x => x.types.map(y => [y, x])));
 
 export function getAlertTypeLabel(type: PrunApi.AlertType) {

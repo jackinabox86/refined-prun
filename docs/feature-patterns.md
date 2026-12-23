@@ -1475,6 +1475,10 @@ Only the game can mark an alert read: it sends `ALERTS_MARK_AS_READ` from its ow
 - The game reuses a buffer that is already open. A player who asks for `NOTS` gets the hidden one raised, and the rise in `z-index` is the signal to show it. A buffer already on top is not raised, so the header button also shows it.
 - The row also opens the alert's target. The click holds Ctrl and Shift, which every `NOTS` feature ignores, and the window it opens is hidden and closed.
 
+A type the game adds without warning needs no release: it lands in the World tab labelled `OTHER`, with the game's own sentence when its parameters are known and a readable type name otherwise. It opens no buffer, but a click still marks it read. Add it to `PrunApi.AlertType`, and the compiler asks for its tab.
+
+`nots-button-opens-xit-nots` (off by default) sends the header button to `XIT NOTS`. The game's handler never runs, so the feature opens and closes a hidden `NOTS` to reset the counter the way the button does.
+
 The first companion splits the window, which remounts the panel in a new tile with a new id. State that must survive goes on `tile.window`, which the split keeps (`window-view.ts`).
 
 ---

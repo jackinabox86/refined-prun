@@ -23,16 +23,21 @@ const unknown = '--';
 // Builds the sentence the game's notification panel shows, from the game's own
 // localized template. Materials show as tickers.
 export function getAlertText(alert: PrunApi.Alert) {
-  const template = lookupLocalization(L.Alert, alert.type) as ParametrizedLocalizationLeaf<
-    Record<string, string | number>
-  >;
   try {
-    return template(getTemplateParameters(alert)) ?? alert.type;
+    const template = lookupLocalization(L.Alert, alert.type) as ParametrizedLocalizationLeaf<
+      Record<string, string | number>
+    >;
+    return template(getTemplateParameters(alert)) ?? readableType(alert.type);
   } catch (error) {
     // One template with an unexpected parameter must not take the list down.
     console.error(error);
-    return alert.type;
+    return readableType(alert.type);
   }
+}
+
+function readableType(type: string) {
+  const words = type.replaceAll('_', ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // Template parameter names mean the same thing in every template except `type`,

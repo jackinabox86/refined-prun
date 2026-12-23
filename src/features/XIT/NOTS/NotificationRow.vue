@@ -3,7 +3,7 @@ import fa from '@src/utils/font-awesome.module.css';
 import dayjs from 'dayjs';
 import { getAlertCommand } from '@src/core/alert-command';
 import { getAlertText } from '@src/core/alert-text';
-import { getAlertCategory, getAlertTypeLabel } from '@src/core/alert-types';
+import { getAlertCategory, getAlertTypeLabel, unknownAlertTypeLabel } from '@src/core/alert-types';
 import {
   getNotificationTodo,
   toggleNotificationTodo,
@@ -20,7 +20,7 @@ const { alert } = defineProps<{ alert: PrunApi.Alert }>();
 const $style = useCssModule();
 const tile = useTile();
 
-const label = computed(() => getAlertTypeLabel(alert.type));
+const label = computed(() => getAlertTypeLabel(alert.type) ?? unknownAlertTypeLabel);
 const command = computed(() => getAlertCommand(alert));
 const time = computed(() => dayjs(alert.time.timestamp).from(timestampEachMinute.value));
 const isTodo = computed(() => getNotificationTodo(alert.id) !== undefined);
@@ -65,7 +65,7 @@ async function onClick(ev: MouseEvent) {
         <div :class="[fa.regular, $style.circle]">{{ '\uf111' }}</div>
         <div :class="[isTodo ? fa.solid : fa.regular, $style.mark]">{{ '\uf058' }}</div>
       </div>
-      <div :class="$style.label" :style="{ color: label?.color }">{{ label?.label }}</div>
+      <div :class="$style.label" :style="{ color: label.color }">{{ label.label }}</div>
       <div :class="$style.text">
         {{ getAlertText(alert) }}
         <span :class="C.AlertListItem.time">{{ time }}</span>

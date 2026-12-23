@@ -17,6 +17,14 @@ function isCheckpoint(entry: MigrationEntry): entry is Checkpoint {
 // The date is for reference only, and it does not affect migration order.
 const migrations: MigrationEntry[] = [
   [
+    '23.12.2026 Disable nots-button-opens-xit-nots by default',
+    userData => {
+      if (!userData.settings.disabled.includes('nots-button-opens-xit-nots')) {
+        userData.settings.disabled.push('nots-button-opens-xit-nots');
+      }
+    },
+  ],
+  [
     '30.11.2026 Add XIT DISPATCH sort',
     userData => {
       userData.settings.dispatch ??= {};

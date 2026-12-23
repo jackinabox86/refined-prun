@@ -96,8 +96,15 @@ describe('getAlertText', () => {
 
   it('falls back to the type when a template fails', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    expect(text('USER_STEAM_REVIEW')).toBe('USER_STEAM_REVIEW');
+    expect(text('USER_STEAM_REVIEW')).toBe('User steam review');
     expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('names a type the game has no sentence for, even without data', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const alert = { id: 'a', type: 'BRAND_NEW_THING', naturalId: 'n' } as unknown as PrunApi.Alert;
+    expect(getAlertText(alert)).toBe('Brand new thing');
     error.mockRestore();
   });
 });

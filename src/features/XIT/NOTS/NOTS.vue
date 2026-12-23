@@ -56,5 +56,5 @@ const activeTab = computed({
 </script>
 
 <template>
-  <Tabs v-model="activeTab" :tabs="tabs" />
+  <Tabs v-model="activeTab" :tabs="tabs" fill-width />
 </template>

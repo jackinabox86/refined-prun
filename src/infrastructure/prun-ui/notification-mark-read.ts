@@ -79,13 +79,19 @@ function revealOnRequest(windowEl: HTMLElement) {
     }
   });
   const onClick = (ev: MouseEvent) => {
-    const button = (ev.target as Element).closest(`.${C.HeadItem.container}`);
-    if (button && _$(button, C.AlertsHeadItem.count)) {
+    if (isNotsButtonClick(ev)) {
       reveal();
     }
   };
   observer.observe(windowEl, { attributeFilter: ['style'] });
   document.addEventListener('click', onClick, true);
+}
+
+// The NOTS button in the game's header.
+export function isNotsButtonClick(ev: MouseEvent) {
+  return (
+    ev.target instanceof Element && ev.target.closest(`.${C.AlertsHeadItem.container}`) !== null
+  );
 }
 
 async function waitForRow(nots: Element, alertId: string) {
