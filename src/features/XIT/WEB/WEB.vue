@@ -26,12 +26,18 @@ function getUrl() {
   }
 }
 
+// The extension also runs inside XIT PRUN. A screen with XIT PRUN on it, opened in there, would
+// embed the game again without end.
+const isNestedGame =
+  window !== window.top && isValidUrl(url) && new URL(url!).origin === location.origin;
+
 const loading = ref(true);
 </script>
 
 <template>
   <div v-if="!url">Invalid parameters!</div>
   <div v-else-if="!isValidUrl(url)">Url {{ url }} is invalid!</div>
+  <div v-else-if="isNestedGame">PrUn is already open inside PrUn.</div>
   <template v-else>
     <LoadingSpinner v-if="loading" />
     <iframe

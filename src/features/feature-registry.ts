@@ -60,9 +60,12 @@ function add(path: string, init: () => void, description: string) {
   });
 }
 
-function init() {
+function init(allowed?: ReadonlySet<string>) {
   const disabledFeatures = new Set(userData.settings.disabled);
   for (const feature of registry) {
+    if (allowed !== undefined && !allowed.has(feature.id)) {
+      continue;
+    }
     if (userData.settings.mode !== 'FULL' && feature.advanced) {
       continue;
     }

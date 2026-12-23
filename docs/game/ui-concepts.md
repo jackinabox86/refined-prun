@@ -40,9 +40,13 @@ Opening a buffer that is already open (same command + params) re-focuses the exi
 
 ### Context Dropdown
 
-`CTXS` in the header lists the company and every government the player can act for. Each row (`C.ContextControls.context`) links to `#context=<id>`. That id is the `contextId` on the context's alerts and the `id` in `userDataStore.contexts`. In the company context, the game sends the alerts of every context, so counts per government need no request.
+`CTXS` in the header lists the company and every government the player can act for. Each row (`C.ContextControls.context`) links to `#context=<id>`. That id is the `contextId` on the context's alerts and the `id` in `userDataStore.contexts`. The game sends the alerts of every context in every context, so counts per government need no request.
 
-Refined PrUn features do not run in a government context: `prun-api-listener.ts` ignores the game's messages there, so startup never completes.
+In a government context the game sends no `COMPANY_DATA`, ships, flights, sites, storage, warehouses, workforce or production. The contracts, cash balances and screens (`UI_DATA`) it sends there are the government's, in the same messages the company context uses.
+
+Refined PrUn starts there with a limited feature set. `prun-api-listener.ts` passes on only context-neutral messages (alerts, user data, materials), `government-context-features.ts` lists the features that run, `XIT` commands stay off, and user data is loaded but never saved. Loading the government's tiles or balances would erase saved tile states or record wrong balance history.
+
+`XIT PRUN` embeds the game in an iframe, and the manifest's `all_frames` starts Refined PrUn in it too. The inner game has its own context, so one tab can show the company and a government at once. It opens in the company context on every load. `XIT PRUN` inside `XIT PRUN` shows a message instead of embedding again.
 
 ### Left Sidebar
 - Always visible.

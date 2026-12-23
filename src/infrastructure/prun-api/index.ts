@@ -17,6 +17,7 @@ import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
 import { warehousesStore } from '@src/infrastructure/prun-api/data/warehouses';
 import { contractsStore } from '@src/infrastructure/prun-api/data/contracts';
+import { isCompanyContext } from '@src/infrastructure/prun-api/data/active-context';
 import { fetchPrices } from '@src/infrastructure/fio/cx';
 
 export async function initializeApi() {
@@ -36,11 +37,13 @@ export async function initializeApi() {
     storagesStore,
     warehousesStore,
   ];
-  await watchUntil(
-    () =>
-      uiDataStore.screens !== undefined &&
-      companyStore.value !== undefined &&
-      startupStores.every(x => x.fetched.value),
+  const governmentStartupStores = [alertsStore, materialsStore];
+  await watchUntil(() =>
+    isCompanyContext.value
+      ? uiDataStore.screens !== undefined &&
+        companyStore.value !== undefined &&
+        startupStores.every(x => x.fetched.value)
+      : governmentStartupStores.every(x => x.fetched.value),
   );
   await loadFallbackPlanetData();
 }
