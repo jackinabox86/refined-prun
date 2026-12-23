@@ -57,17 +57,17 @@ async function onClick(ev: MouseEvent) {
   <div ref="row" :class="C.AlertListItem.container" @mousedown.shift.prevent @click="onClick">
     <div :class="[C.AlertListItem.indicator, indicatorClass]" />
     <div :class="[C.AlertListItem.content, $style.content]">
-      <div
-        :class="[$style.todo, { [$style.todoAdded]: isTodo }]"
-        :data-tooltip="isTodo ? 'Remove from to-do' : 'Add to to-do'"
-        data-tooltip-position="right"
-        @click.stop="toggleNotificationTodo(alert)">
-        <div :class="isTodo ? fa.solid : fa.regular">{{ '\uf14a' }}</div>
-      </div>
       <div :class="$style.label" :style="{ color: label.color }">{{ label.label }}</div>
       <div :class="$style.text">
         {{ getAlertText(alert) }}
         <span :class="C.AlertListItem.time">{{ time }}</span>
+      </div>
+      <div
+        :class="[$style.todo, { [$style.todoAdded]: isTodo }]"
+        :data-tooltip="isTodo ? 'Remove from to-do' : 'Add to to-do'"
+        data-tooltip-position="left"
+        @click.stop="toggleNotificationTodo(alert)">
+        <div :class="isTodo ? fa.solid : fa.regular">{{ '\uf14a' }}</div>
       </div>
     </div>
   </div>
@@ -82,8 +82,8 @@ async function onClick(ev: MouseEvent) {
 
 .todo {
   flex-shrink: 0;
-  margin: -6px 0 -4px -10px;
-  padding: 6px 8px 4px 10px;
+  margin: -6px -10px -4px 0;
+  padding: 6px 10px 4px 8px;
   font-size: 13px;
   color: #787878;
   cursor: pointer;
