@@ -267,6 +267,14 @@ package may use, `state.routeHeld` the floor, `state.routeShort` what the routes
 - Stock that was already short gets one warning per package, logged before the first step, which
   points to RESTOCK in XIT ROUTEBURN.
 
+### Explaining the Route Restock Bill
+
+`XIT RESTOCKLOG` splits each amount on the `XIT ROUTESUPPLY` bill into routes, departures and
+reasons. Both read one `takeRestockSnapshot`, so the log and the bill come from the same rows. A
+change to what a departure loads (`originLapNeed`, `originStretchNeed`, `planLap`) needs a matching
+part in `explainDraw` (`restock-log.ts`), or the log shows the difference as "Not explained" and
+`restock-log.test.ts` fails.
+
 ### Reminder Pauses in ACT Steps
 
 When a step needs the player to do something manually in a companion buffer before the
