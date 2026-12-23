@@ -1469,7 +1469,11 @@ The browser's own shift-click default is separate from the game's handler: shift
 
 The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.
 
-Opening a target from `XIT NOTS` does not mark the alert read: the game sends `ALERTS_MARK_AS_READ` from its own row, and the extension has no client write. Tab counts therefore use `seen`, which the game sets when a `NOTS` buffer closes.
+Only the game can mark an alert read: it sends `ALERTS_MARK_AS_READ` from its own `NOTS` row, and the extension has no client write. `markNotificationRead` (`src/infrastructure/prun-ui/notification-mark-read.ts`) clicks that row in a hidden `NOTS` buffer, right after the player clicked the same notification. Three game rules shape it:
+
+- Closing a `NOTS` buffer marks every alert seen, so the hidden buffer stays open.
+- The game reuses a buffer that is already open. A player who asks for `NOTS` gets the hidden one raised, and the rise in `z-index` is the signal to show it. A buffer already on top is not raised, so the header button also shows it.
+- The row also opens the alert's target. The click holds Ctrl and Shift, which every `NOTS` feature ignores, and the window it opens is hidden and closed.
 
 The first companion splits the window, which remounts the panel in a new tile with a new id. State that must survive goes on `tile.window`, which the split keeps (`window-view.ts`).
 

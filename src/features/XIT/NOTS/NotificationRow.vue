@@ -11,6 +11,7 @@ import {
 import { getWindowView, setWindowView } from '@src/features/XIT/NOTS/window-view';
 import { useTile } from '@src/hooks/use-tile';
 import { openCompanionOrBuffer } from '@src/infrastructure/prun-ui/companion-buffer';
+import { markNotificationRead } from '@src/infrastructure/prun-ui/notification-mark-read';
 import { timestampEachMinute } from '@src/utils/dayjs';
 import { sleep } from '@src/utils/sleep';
 
@@ -42,22 +43,18 @@ onMounted(async () => {
   row.value?.scrollIntoView({ block: 'nearest' });
 });
 
-function onClick(ev: MouseEvent) {
-  if (command.value === undefined) {
-    return;
+async function onClick(ev: MouseEvent) {
+  if (command.value !== undefined) {
+    setWindowView(tile.window, { tabId: getAlertCategory(alert.type), alertId: alert.id });
+    await openCompanionOrBuffer(tile, command.value, ev);
   }
-  setWindowView(tile.window, { tabId: getAlertCategory(alert.type), alertId: alert.id });
-  void openCompanionOrBuffer(tile, command.value, ev);
+  await markNotificationRead(alert.id);
 }
 </script>
 
 <template>
   <!-- Shift-mousedown would extend the page's text selection to this row. -->
-  <div
-    ref="row"
-    :class="[C.AlertListItem.container, { [$style.inert]: command === undefined }]"
-    @mousedown.shift.prevent
-    @click="onClick">
+  <div ref="row" :class="C.AlertListItem.container" @mousedown.shift.prevent @click="onClick">
     <div :class="[C.AlertListItem.indicator, indicatorClass]" />
     <div :class="[C.AlertListItem.content, $style.content]">
       <div
@@ -78,10 +75,6 @@ function onClick(ev: MouseEvent) {
 </template>
 
 <style module>
-.inert {
-  cursor: default;
-}
-
 .content {
   display: flex;
   align-items: flex-start;

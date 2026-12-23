@@ -24,7 +24,7 @@ const categoryTabs = alertCategories.map(x => ({
 const tabs = computed<Tab[]>(() => [
   ...categoryTabs.map(x => ({
     ...x,
-    label: withCount(x.label, alertsByCategory.value?.[x.id].filter(y => !y.seen).length),
+    label: withCount(x.label, alertsByCategory.value?.[x.id].filter(y => !y.read).length),
   })),
   {
     id: 'TODO',

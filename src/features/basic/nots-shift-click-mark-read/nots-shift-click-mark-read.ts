@@ -8,10 +8,11 @@ import {
 } from '@src/infrastructure/prun-ui/companion-buffer';
 import { notificationClickCommand } from '@src/infrastructure/prun-ui/notification-click-commands';
 import { closePrunWindow } from '@src/infrastructure/prun-ui/utils/close-prun-window';
+import { topmostWindow } from '@src/infrastructure/prun-ui/utils/window-stack';
+import { hideWindow, unhideWindow } from '@src/infrastructure/prun-ui/utils/window-visibility';
 import { onNodeTreeMutation } from '@src/utils/on-node-tree-mutation';
 import { sleep } from '@src/utils/sleep';
 import { clickElement } from '@src/util';
-import css from '@src/utils/css-utils.module.css';
 import {
   closeOrUnhide,
   companionTarget,
@@ -22,7 +23,6 @@ import {
   openedWindowCommand,
   shouldRestorePriorWindow,
   snapshotWindows,
-  topmostWindow,
   windowContainingClick,
 } from './mark-read-click';
 
@@ -97,7 +97,7 @@ function onNotificationClick(event: MouseEvent, tile: PrunTile, container: HTMLE
       return false;
     }
     for (const windowEl of opened) {
-      hideNotificationTarget(windowEl);
+      hideWindow(windowEl);
     }
     setTimeout(() => finish(opened), 0);
     return true;
@@ -130,7 +130,7 @@ function watchCompanionTarget(tile: PrunTile, clickCommand: string | undefined) 
       return false;
     }
     for (const windowEl of opened) {
-      hideNotificationTarget(windowEl);
+      hideWindow(windowEl);
     }
     setTimeout(() => finish(opened), 0);
     return true;
@@ -163,7 +163,7 @@ async function adoptOpenedTarget(
   }
   if (target.action === 'unhide') {
     for (const windowEl of opened) {
-      unhideNotificationTarget(windowEl);
+      unhideWindow(windowEl);
     }
     return;
   }
@@ -174,7 +174,7 @@ async function adoptOpenedTarget(
       () => closePrunWindow(windowEl),
       () => {
         closed = false;
-        unhideNotificationTarget(windowEl);
+        unhideWindow(windowEl);
       },
     );
   }
@@ -210,43 +210,11 @@ async function waitUntilDetached(windowEl: Element) {
   }
 }
 
-function notificationTargetChrome(windowEl: Element) {
-  if (!(windowEl instanceof HTMLElement)) {
-    return;
-  }
-  const tile = _$(windowEl, C.Tile.tile);
-  const id = tile ? getPrunId(tile) : null;
-  const dockLabel = id?.padStart(2, '0');
-  const dockTab =
-    dockLabel === undefined
-      ? undefined
-      : _$$(document, C.Dock.buffer).find(x => _$(x, C.Dock.title)?.textContent === dockLabel);
-  return { windowEl, dockTab };
-}
-
-function hideNotificationTarget(windowEl: Element) {
-  const chrome = notificationTargetChrome(windowEl);
-  if (chrome === undefined) {
-    return;
-  }
-  chrome.windowEl.classList.add(css.hidden);
-  chrome.dockTab?.classList.add(css.hidden);
-}
-
-function unhideNotificationTarget(windowEl: Element) {
-  const chrome = notificationTargetChrome(windowEl);
-  if (chrome === undefined) {
-    return;
-  }
-  chrome.windowEl.classList.remove(css.hidden);
-  chrome.dockTab?.classList.remove(css.hidden);
-}
-
 function suppressOpenedWindow(windowEl: Element) {
-  hideNotificationTarget(windowEl);
+  hideWindow(windowEl);
   closeOrUnhide(
     () => closePrunWindow(windowEl),
-    () => unhideNotificationTarget(windowEl),
+    () => unhideWindow(windowEl),
   );
 }
 

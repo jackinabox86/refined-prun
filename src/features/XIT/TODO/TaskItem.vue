@@ -8,6 +8,7 @@ import removeArrayElement from '@src/utils/remove-array-element';
 import TaskText from '@src/features/XIT/TODO/TaskText.vue';
 import { grip } from '@src/components/grip';
 import { openCompanionOrBuffer } from '@src/infrastructure/prun-ui/companion-buffer';
+import { markNotificationRead } from '@src/infrastructure/prun-ui/notification-mark-read';
 import { useTile } from '@src/hooks/use-tile';
 import GripChar from '@src/components/grip/GripChar.vue';
 
@@ -35,8 +36,11 @@ function onContentClick(ev: Event) {
   });
 }
 
-function onCommandClick(ev: MouseEvent) {
-  void openCompanionOrBuffer(tile, task.command!, ev);
+async function onCommandClick(ev: MouseEvent) {
+  await openCompanionOrBuffer(tile, task.command!, ev);
+  if (task.alertId !== undefined) {
+    await markNotificationRead(task.alertId);
+  }
 }
 
 function onCheckmarkClick() {
