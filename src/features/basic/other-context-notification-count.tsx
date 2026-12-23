@@ -1,5 +1,5 @@
 import $style from './other-context-notification-count.module.css';
-import { companyStore } from '@src/infrastructure/prun-api/data/company';
+import { activeContextId } from '@src/infrastructure/prun-api/data/active-context';
 import { createReactiveSpan } from '@src/utils/reactive-element';
 import { reachableAlerts } from '@src/core/alerts';
 
@@ -14,7 +14,7 @@ function init() {
       if (alert.seen) {
         continue;
       }
-      if (alert.contextId !== companyStore.value?.id) {
+      if (alert.contextId !== activeContextId.value) {
         count++;
       }
     }

@@ -8,7 +8,7 @@ import dayjs from 'dayjs';
 
 export const fileType = 'rp-user-data';
 
-export function loadUserData() {
+export function loadUserData(options?: { readOnly: boolean }) {
   let loaded = false;
   let userDataToLoad = config.userData;
   if (!userDataToLoad) {
@@ -31,7 +31,9 @@ export function loadUserData() {
     migrateUserData(userData);
     disableFullEquityModeForNewUsers();
   }
-  watchUserData();
+  if (options?.readOnly !== true) {
+    watchUserData();
+  }
 }
 
 function disableFullEquityModeForNewUsers() {

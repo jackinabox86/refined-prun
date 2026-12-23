@@ -1,8 +1,7 @@
 import socketIOMiddleware, { Middleware } from './socket-io-middleware';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
-import { companyContextId } from '@src/infrastructure/prun-api/data/user-data';
+import { isCompanyContext } from '@src/infrastructure/prun-api/data/active-context';
 import { startMeasure, stopMeasure } from '@src/utils/performance-measure';
-import { context } from '@src/infrastructure/prun-api/data/screens';
 import { watchUntil } from '@src/utils/watch';
 
 export interface Message {
@@ -13,6 +12,17 @@ export interface Message {
 
 export const initialApiLoadingComplete = ref(false);
 
+// In a government context, the game sends the government's contracts, balances and screens in the
+// same messages as the company's. Only messages that mean the same in every context may reach the
+// stores there.
+const contextNeutralMessages = new Set([
+  'ALERTS_ALERT',
+  'ALERTS_ALERTS',
+  'ALERTS_ALERTS_DELETED',
+  'USER_DATA',
+  'WORLD_MATERIAL_CATEGORIES',
+]);
+
 const middleware: Middleware<Message> = {
   onOpen: function () {
     const storeAction = {
@@ -22,10 +32,7 @@ const middleware: Middleware<Message> = {
     dispatch(storeAction);
   },
   onMessage: async message => {
-    if (context.value === companyContextId.value || !companyContextId.value || !context.value) {
-      return (await processEvent(message)) ?? false;
-    }
-    return false;
+    return (await processEvent(message)) ?? false;
   },
   dispatchClientMessage: ref(undefined),
 };
@@ -48,6 +55,9 @@ async function processEvent(message: Message | undefined) {
     if (message.messageType === 'ACTION_COMPLETED') {
       return processEvent(message.payload.message);
     } else {
+      if (!isCompanyContext.value && !contextNeutralMessages.has(message.messageType)) {
+        return;
+      }
       if (isRecordingPrunLog.value) {
         prunLog.value.push(message);
       }
