@@ -46,6 +46,8 @@ In a government context the game sends no `COMPANY_DATA`, ships, flights, sites,
 
 Refined PrUn starts there with a limited feature set. `prun-api-listener.ts` passes on only context-neutral messages (alerts, user data, materials), `government-context-features.ts` lists the features that run, `XIT` commands stay off, and user data is loaded but never saved. Loading the government's tiles or balances would erase saved tile states or record wrong balance history.
 
+`XIT PRUN` embeds the game in an iframe, and the manifest's `all_frames` starts Refined PrUn in it too. The inner game has its own context, so one tab can show the company and a government at once. It opens in the company context on every load. `XIT PRUN` inside `XIT PRUN` shows a message instead of embedding again.
+
 ### Left Sidebar
 - Always visible.
 - Top toggles: SCRNS (screen selector), SDBR (right sidebar visibility), BFRS (buffer list).
