@@ -1459,6 +1459,20 @@ Shift-click must open the same buffer a plain click opens, including those repla
 
 The browser's own shift-click default is separate from the game's handler: shift-**mousedown** extends the document text selection from the last caret position to the row, so the gesture painted most of the page blue. A capture `mousedown` listener on the same containers calls `preventDefault()` for the shift+left companion classification and nothing else. That cancels only the selection default — `click` still fires, so the alert is still marked read, and `preventDefault` does not stop propagation, so `focus-buffers-on-click`'s window `mousedown` listener still runs. Do not `stopPropagation` here for the same reason the click handler must not. Ctrl-click does not extend the selection, so it does not use that `preventDefault`.
 
+### XIT NOTS: the game's notification panel rebuilt from the store
+
+`XIT NOTS` renders `alertsStore` itself instead of decorating the game's `NOTS`, so it repeats three things the game's panel does. Read from the game bundle on 2026-12-23:
+
+- **Which alerts.** Only the active context's, without the types the player turned off in the in-game notification settings (`NOTIFICATIONS_CONFIG`, kept in `notificationConfigStore`).
+- **The sentence.** `L.Alert[type]` filled from `alert.data` (`src/core/alert-text.ts`). A government contract partner has no name in the payload.
+- **The click target.** `src/core/alert-command.ts` maps each type to a command. Most append the first 8 characters of `naturalId`; ship and motion targets use it whole. Commands from `registerNotificationClickCommand` come first.
+
+The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.
+
+Opening a target from `XIT NOTS` does not mark the alert read: the game sends `ALERTS_MARK_AS_READ` from its own row, and the extension has no client write. Tab counts therefore use `seen`, which the game sets when a `NOTS` buffer closes.
+
+The first companion splits the window, which remounts the panel in a new tile with a new id. State that must survive goes on `tile.window`, which the split keeps (`window-view.ts`).
+
 ---
 
 ## Tile Overlays

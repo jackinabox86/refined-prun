@@ -82,7 +82,7 @@ function getTemplateParameters(alert: PrunApi.Alert) {
     originGateway: name('originGateway'),
     otherGateway: name('otherGateway'),
     pair: pair ? `${pair.base.code}/${pair.quote.code}` : unknown,
-    partner: name('partner'),
+    partner: partnerName(getAlertData(alert, 'partner')),
     planetName: address('planet'),
     programName: localize(L.CoGCProgram, getAlertData(alert, 'program')),
     project: localize(L.PlanetaryProjects, getAlertData(alert, 'project')),
@@ -129,6 +129,11 @@ function materialName(name?: string | null) {
 
 function entityName(entity?: NamedEntity | null) {
   return firstText(entity?.name, entity?.naturalId);
+}
+
+// A government partner arrives without a name, and its planet is not in a store.
+function partnerName(partner?: PrunApi.ContractPartner | null) {
+  return partner && !partner.name ? 'Planetary Government' : entityName(partner);
 }
 
 function contractId(alert: PrunApi.Alert) {

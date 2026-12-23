@@ -80,6 +80,13 @@ describe('getAlertText', () => {
     ).toBe('Safety Station at Katoa is level 2.');
   });
 
+  it('names a government partner, which has no name', () => {
+    const partner = { id: 'gov', currency: { code: 'ICA' } };
+    expect(text('CONTRACT_CONDITION_FULFILLED', { partner }, 'ABC123')).toBe(
+      'Planetary Government fulfilled ABC123: --.',
+    );
+  });
+
   it('uses a placeholder for what it cannot resolve', () => {
     expect(text('SHIP_ROUTE_EXECUTION_COMPLETED', { shipId: 'gone', routeId: 'r' })).toBe(
       '-- completed --.',

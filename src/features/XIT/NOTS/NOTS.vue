@@ -50,30 +50,11 @@ const activeTab = computed({
   get: () => tabs.value.find(x => x.id === tabId.value) ?? tabs.value[0],
   set: x => {
     tabId.value = x.id;
-    saveView();
+    setWindowView(tile.window, { tabId: x.id });
   },
 });
-
-const root = useTemplateRef<HTMLDivElement>('root');
-let scrollView: Element | null | undefined;
-
-function saveView() {
-  setWindowView(tile.window, { tabId: tabId.value, scrollTop: scrollView?.scrollTop ?? 0 });
-}
-
-onMounted(() => {
-  scrollView = root.value?.closest(`.${C.ScrollView.view}`);
-  if (scrollView && savedView !== undefined) {
-    scrollView.scrollTop = savedView.scrollTop;
-  }
-  scrollView?.addEventListener('scroll', saveView);
-});
-
-onBeforeUnmount(() => scrollView?.removeEventListener('scroll', saveView));
 </script>
 
 <template>
-  <div ref="root">
-    <Tabs v-model="activeTab" :tabs="tabs" />
-  </div>
+  <Tabs v-model="activeTab" :tabs="tabs" />
 </template>

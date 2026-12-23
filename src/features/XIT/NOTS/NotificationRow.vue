@@ -3,14 +3,16 @@ import fa from '@src/utils/font-awesome.module.css';
 import dayjs from 'dayjs';
 import { getAlertCommand } from '@src/core/alert-command';
 import { getAlertText } from '@src/core/alert-text';
-import { getAlertTypeLabel } from '@src/core/alert-types';
+import { getAlertCategory, getAlertTypeLabel } from '@src/core/alert-types';
 import {
   getNotificationTodo,
   toggleNotificationTodo,
 } from '@src/features/XIT/TODO/notification-todos';
+import { getWindowView, setWindowView } from '@src/features/XIT/NOTS/window-view';
 import { useTile } from '@src/hooks/use-tile';
 import { openCompanionOrBuffer } from '@src/infrastructure/prun-ui/companion-buffer';
 import { timestampEachMinute } from '@src/utils/dayjs';
+import { sleep } from '@src/utils/sleep';
 
 const { alert } = defineProps<{ alert: PrunApi.Alert }>();
 
@@ -29,16 +31,30 @@ const indicatorClass = computed(() => {
   return alert.read ? C.AlertListItem.indicatorRead : C.AlertListItem.indicatorUnread;
 });
 
-function onClick(ev: MouseEvent) {
-  if (command.value !== undefined) {
-    void openCompanionOrBuffer(tile, command.value, ev);
+const row = useTemplateRef<HTMLDivElement>('row');
+
+onMounted(async () => {
+  if (getWindowView(tile.window)?.alertId !== alert.id) {
+    return;
   }
+  // The new tile gets its size after this panel mounts.
+  await sleep(0);
+  row.value?.scrollIntoView({ block: 'nearest' });
+});
+
+function onClick(ev: MouseEvent) {
+  if (command.value === undefined) {
+    return;
+  }
+  setWindowView(tile.window, { tabId: getAlertCategory(alert.type), alertId: alert.id });
+  void openCompanionOrBuffer(tile, command.value, ev);
 }
 </script>
 
 <template>
   <!-- Shift-mousedown would extend the page's text selection to this row. -->
   <div
+    ref="row"
     :class="[C.AlertListItem.container, { [$style.inert]: command === undefined }]"
     @mousedown.shift.prevent
     @click="onClick">
