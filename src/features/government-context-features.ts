@@ -23,6 +23,7 @@ export const governmentContextFeatures: ReadonlySet<string> = new Set([
 
   // Page, tiles and forms.
   'always-visible-tile-controls',
+  'browser-tab-name',
   'context-controls-no-hover',
   'focus-buffers-on-click',
   'hide-form-errors',
