@@ -40,7 +40,7 @@ Opening a buffer that is already open (same command + params) re-focuses the exi
 
 ### Context Dropdown
 
-`CTXS` in the header lists the company and every government the player can act for. Each row (`C.ContextControls.context`) links to `#context=<id>`. That id is the `contextId` on the context's alerts and the `id` in `userDataStore.contexts`. The game sends the alerts of every context in every context, so counts per government need no request.
+`CTXS` in the header lists the company and every government the player can act for. Each row (`C.ContextControls.context`) links to `#context=<id>`. That id is the `contextId` on the context's alerts and the `id` in `userDataStore.contexts`. The game sends the alerts of every context in every context, so counts per government need no request. The rows are plain links, so a middle click opens that context in a new browser tab.
 
 In a government context the game sends no `COMPANY_DATA`, ships, flights, sites, storage, warehouses, workforce or production. The contracts, cash balances and screens (`UI_DATA`) it sends there are the government's, in the same messages the company context uses.
 
