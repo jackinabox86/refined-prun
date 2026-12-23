@@ -1,6 +1,14 @@
+import { ALERTS_ALERTS } from '@src/infrastructure/prun-api/client-messages';
+import { activeContextId } from '@src/infrastructure/prun-api/data/active-context';
 import { alertsStore } from '@src/infrastructure/prun-api/data/alerts';
+import { dispatchClientPrunMessage } from '@src/infrastructure/prun-api/prun-api-listener';
 import { getPrunId } from '@src/infrastructure/prun-ui/attributes';
 import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
+import {
+  asHandled,
+  getOtherPending,
+  isIsolated,
+} from '@src/infrastructure/prun-ui/notification-isolation';
 import { closePrunWindow } from '@src/infrastructure/prun-ui/utils/close-prun-window';
 import { topmostWindow, windowStackIndex } from '@src/infrastructure/prun-ui/utils/window-stack';
 import {
@@ -22,30 +30,113 @@ let last: Promise<void> | undefined;
 // buffer. That click writes to the server, so call this only from a player's
 // click on the same notification. Calls run one at a time.
 export function markNotificationRead(alertId: string) {
-  last = clickAfter(last, alertId);
+  return enqueue(async () => {
+    if (getPending([alertId], 'read').size === 0) {
+      return;
+    }
+    await useNots(async nots => {
+      const row = await waitForRow(nots, alertId);
+      if (row !== undefined) {
+        await clickRowWithoutTarget(row);
+      }
+    });
+  });
+}
+
+// Mark several notifications of the active context with the game's own "mark
+// all" buttons. These write to the server too, so the same rule applies.
+export function markNotificationsRead(alerts: PrunApi.Alert[]) {
+  return markMany(alerts, 'read', () => L.NotificationsPanel.link.markAllAsRead());
+}
+
+export function markNotificationsSeen(alerts: PrunApi.Alert[]) {
+  return markMany(alerts, 'seen', () => L.NotificationsPanel.link.markAllAsSeen());
+}
+
+async function markMany(
+  alerts: PrunApi.Alert[],
+  flag: 'read' | 'seen',
+  getLabel: () => string | undefined,
+) {
+  const ids = alerts.filter(x => !x[flag]).map(x => x.id);
+  if (ids.length === 0) {
+    return;
+  }
+  await enqueue(async () => {
+    const targetIds = getPending(ids, flag);
+    if (targetIds.size > 0) {
+      await useNots(nots => clickMarkAll(nots, targetIds, getLabel()));
+    }
+  });
+}
+
+function getPending(ids: string[], flag: 'read' | 'seen') {
+  return new Set(ids.filter(x => alertsStore.getById(x)?.[flag] === false));
+}
+
+function enqueue(action: () => Promise<void>) {
+  last = runAfter(last, action);
   return last;
 }
 
-async function clickAfter(previous: Promise<void> | undefined, alertId: string) {
+async function runAfter(previous: Promise<void> | undefined, action: () => Promise<void>) {
   await previous;
   try {
-    await clickNotificationRow(alertId);
+    await action();
   } catch (e) {
     console.error(e);
   }
 }
 
-async function clickNotificationRow(alertId: string) {
-  const alert = alertsStore.getById(alertId);
-  if (alert === undefined || alert.read) {
-    return;
+// The button marks everything pending in the game's state, so it is clicked only
+// once the panel shows that nothing but the targets is pending.
+async function clickMarkAll(nots: Element, targetIds: Set<string>, label: string | undefined) {
+  const maskedIds = new Set<string>();
+  try {
+    for (let elapsed = 0; elapsed < ROW_WAIT_MS; elapsed += POLL_MS) {
+      // Every time, because a new notification can arrive in between.
+      const others = getOtherPending(
+        alertsStore.all.value ?? [],
+        activeContextId.value,
+        targetIds,
+      ).filter(x => !maskedIds.has(x.id));
+      if (others.length > 0) {
+        if (!dispatchClientPrunMessage(ALERTS_ALERTS(others.map(asHandled)))) {
+          return;
+        }
+        for (const alert of others) {
+          maskedIds.add(alert.id);
+        }
+      }
+      // Also gives the game time to take in the messages above.
+      await sleep(POLL_MS);
+      const button = _$$(nots, C.Button.btn).find(x => x.textContent === label);
+      if (button !== undefined && isIsolated(getRows(nots), targetIds)) {
+        button.click();
+        return;
+      }
+    }
+    console.error('NOTS did not show the notifications to mark');
+  } finally {
+    // From the store again, which kept up with the server in the meantime.
+    const masked = [...maskedIds].map(x => alertsStore.getById(x)).filter(x => x !== undefined);
+    if (masked.length > 0) {
+      dispatchClientPrunMessage(ALERTS_ALERTS(masked));
+    }
   }
+}
+
+function getRows(nots: Element) {
+  return _$$(nots, C.AlertListItem.container).map(x => ({
+    id: getPrunId(x),
+    handled: _$(x, C.AlertListItem.indicatorRead) !== undefined,
+  }));
+}
+
+async function useNots(action: (nots: Element) => Promise<void>) {
   const prior = topmostWindow(_$$(document, C.Window.window).filter(x => !isWindowHidden(x)));
   const nots = tiles.find('NOTS', true)[0]?.anchor ?? (await openHiddenNots());
-  const row = await waitForRow(nots, alertId);
-  if (row !== undefined) {
-    await clickRowWithoutTarget(row);
-  }
+  await action(nots);
   if (prior?.isConnected && topmostWindow(_$$(document, C.Window.window)) !== prior) {
     void clickElement(_$(prior, C.Window.header) as HTMLElement | undefined);
   }

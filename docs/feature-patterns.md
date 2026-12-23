@@ -1469,7 +1469,7 @@ The browser's own shift-click default is separate from the game's handler: shift
 
 - **The marker.** Green for unseen, blue for unread, dim for read. The game's `indicatorUnseen` class has no color: the green comes from `C.effects.shadowPulseSuccess`, which must be added with it.
 
-The tab counts are the extension's own. The game can only mark every notification seen at once, so `userData.notsViewed` keeps the time of the newest notification viewed per context and tab. A tab counts unread notifications newer than that, and leaving the tab or closing the panel moves it forward. The game's `seen` flag does not affect the counts.
+The tab counts are the game's unseen notifications. Leaving a tab or closing the panel marks that tab's notifications seen in the game, so `NOTS`, its header counter and `XIT NOTS` always agree.
 
 The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.
 
@@ -1479,9 +1479,11 @@ Only the game can mark an alert read: it sends `ALERTS_MARK_AS_READ` from its ow
 - The game reuses a buffer that is already open. A player who asks for `NOTS` gets the hidden one raised, and the rise in `z-index` is the signal to show it. A buffer already on top is not raised, so the header button also shows it.
 - The row also opens the alert's target. The click holds Ctrl and Shift, which every `NOTS` feature ignores, and the window it opens is hidden and closed.
 
+The game marks single notifications read, but it can only mark everything seen or everything read. `markNotificationsSeen` and `markNotificationsRead` limit those buttons to some notifications: they dispatch the other pending ones to the game client as already handled, wait until the hidden panel's rows show that only the targets are pending, click, and dispatch the real ones back. If the rows never get there, nothing is clicked. They use an `ALERTS_ALERTS` batch because the game plays its sound when an `ALERTS_ALERT` raises the unseen count.
+
 A type the game adds without warning needs no release: it lands in the World tab labelled `OTHER`, with the game's own sentence when its parameters are known and a readable type name otherwise. It opens no buffer, but a click still marks it read. Add it to `PrunApi.AlertType`, and the compiler asks for its tab.
 
-`nots-button-opens-xit-nots` (off by default) sends the header button to `XIT NOTS`. The game's handler never runs, so the feature opens and closes a hidden `NOTS` to reset the counter the way the button does.
+`nots-button-opens-xit-nots` (off by default) sends the header button to `XIT NOTS`. The game's handler never runs, so its counter keeps the unseen notifications until their tab has been viewed.
 
 The first companion splits the window, which remounts the panel in a new tile with a new id. State that must survive goes on `tile.window`, which the split keeps (`window-view.ts`).
 

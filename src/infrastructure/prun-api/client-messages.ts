@@ -55,3 +55,12 @@ export function COMEX_BROKER_PRICES(prices: PrunApi.CXBrokerPrices) {
     payload: prices,
   };
 }
+
+export function ALERTS_ALERTS(alerts: PrunApi.Alert[]) {
+  return {
+    messageType: 'ALERTS_ALERTS',
+    payload: {
+      alerts: alerts,
+    },
+  };
+}
