@@ -59,6 +59,9 @@ function groupTotal(group: RestockDepartures) {
 }
 
 function signed(amount: number) {
+  if (amount === 0) {
+    return '0';
+  }
   return amount < 0 ? `−${formatAmount(-amount)}` : `+${formatAmount(amount)}`;
 }
 
