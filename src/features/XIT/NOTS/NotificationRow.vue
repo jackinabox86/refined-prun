@@ -62,8 +62,7 @@ async function onClick(ev: MouseEvent) {
         :data-tooltip="isTodo ? 'Remove from to-do' : 'Add to to-do'"
         data-tooltip-position="right"
         @click.stop="toggleNotificationTodo(alert)">
-        <div :class="[fa.regular, $style.circle]">{{ '\uf111' }}</div>
-        <div :class="[isTodo ? fa.solid : fa.regular, $style.mark]">{{ '\uf058' }}</div>
+        <div :class="isTodo ? fa.solid : fa.regular">{{ '\uf14a' }}</div>
       </div>
       <div :class="$style.label" :style="{ color: label.color }">{{ label.label }}</div>
       <div :class="$style.text">
@@ -82,34 +81,22 @@ async function onClick(ev: MouseEvent) {
 }
 
 .todo {
-  display: grid;
   flex-shrink: 0;
   margin: -6px 0 -4px -10px;
   padding: 6px 8px 4px 10px;
   font-size: 13px;
+  color: #787878;
   cursor: pointer;
+  transition: color 0.2s ease-in-out;
 }
 
-.circle,
-.mark {
-  grid-area: 1 / 1;
+.todo:hover {
+  color: #bbb;
 }
 
-.mark {
-  opacity: 0;
-  transition: opacity 0.2s ease-in-out;
-}
-
-.todo:hover .mark {
-  opacity: 1;
-}
-
-.todoAdded {
+.todoAdded,
+.todoAdded:hover {
   color: #f7a600;
-}
-
-.todoAdded .mark {
-  opacity: 1;
 }
 
 .label {
