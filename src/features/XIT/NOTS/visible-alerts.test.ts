@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
-import { alertsByCategory } from '@src/features/XIT/NOTS/visible-alerts';
+import {
+  alertsByCategory,
+  getNewAlertCount,
+  markCategoryViewed,
+} from '@src/features/XIT/NOTS/visible-alerts';
+import { userData } from '@src/store/user-data';
 
 // The real module reads `location` at import time.
 vi.mock('@src/infrastructure/prun-api/data/screens', () => ({ context: { value: undefined } }));
@@ -11,6 +16,7 @@ function alert(id: string, type: PrunApi.AlertType, timestamp: number, contextId
 
 describe('alertsByCategory', () => {
   beforeEach(() => {
+    userData.notsViewed = {};
     dispatch({ type: 'CLIENT_CONNECTION_OPENED' });
     dispatch({ type: 'USER_DATA', data: { contexts: [{ id: 'company', type: 'COMPANY' }] } });
   });
@@ -44,5 +50,28 @@ describe('alertsByCategory', () => {
       data: { inGameAlertSettings: [{ alertType: 'COMEX_TRADE', isEnabled: false }] },
     });
     expect(alertsByCategory.value!.MARKET).toHaveLength(0);
+  });
+
+  it('counts unread notifications as new until their tab was viewed', () => {
+    dispatch({
+      type: 'ALERTS_ALERTS',
+      data: {
+        alerts: [
+          // Seen in the game, which must not clear the count here.
+          { ...alert('a', 'COMEX_TRADE', 1), seen: true, read: false },
+          { ...alert('b', 'COMEX_TRADE', 2), seen: false, read: false },
+          { ...alert('c', 'COMEX_TRADE', 3), seen: true, read: true },
+          alert('ship', 'SHIP_FLIGHT_ENDED', 1),
+        ],
+      },
+    });
+    expect(getNewAlertCount('MARKET')).toBe(2);
+
+    markCategoryViewed('MARKET');
+    expect(getNewAlertCount('MARKET')).toBe(0);
+    expect(getNewAlertCount('FLEET')).toBe(1);
+
+    dispatch({ type: 'ALERTS_ALERT', data: alert('d', 'COMEX_TRADE', 4) });
+    expect(getNewAlertCount('MARKET')).toBe(1);
   });
 });

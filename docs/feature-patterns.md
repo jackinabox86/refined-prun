@@ -1461,11 +1461,15 @@ The browser's own shift-click default is separate from the game's handler: shift
 
 ### XIT NOTS: the game's notification panel rebuilt from the store
 
-`XIT NOTS` renders `alertsStore` itself instead of decorating the game's `NOTS`, so it repeats three things the game's panel does. Read from the game bundle on 2026-12-23:
+`XIT NOTS` renders `alertsStore` itself instead of decorating the game's `NOTS`, so it repeats four things the game's panel does. Read from the game bundle on 2026-12-23:
 
 - **Which alerts.** Only the active context's, without the types the player turned off in the in-game notification settings (`NOTIFICATIONS_CONFIG`, kept in `notificationConfigStore`).
 - **The sentence.** `L.Alert[type]` filled from `alert.data` (`src/core/alert-text.ts`). A government contract partner has no name in the payload.
 - **The click target.** `src/core/alert-command.ts` maps each type to a command. Most append the first 8 characters of `naturalId`; ship and motion targets use it whole. Commands from `registerNotificationClickCommand` come first.
+
+- **The marker.** Green for unseen, blue for unread, dim for read. The game's `indicatorUnseen` class has no color: the green comes from `C.effects.shadowPulseSuccess`, which must be added with it.
+
+The tab counts are the extension's own. The game can only mark every notification seen at once, so `userData.notsViewed` keeps the time of the newest notification viewed per context and tab. A tab counts unread notifications newer than that, and leaving the tab or closing the panel moves it forward. The game's `seen` flag does not affect the counts.
 
 The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.
 

@@ -25,11 +25,14 @@ const command = computed(() => getAlertCommand(alert));
 const time = computed(() => dayjs(alert.time.timestamp).from(timestampEachMinute.value));
 const isTodo = computed(() => getNotificationTodo(alert.id) !== undefined);
 
+// The unseen class has no color of its own. The game pairs it with the effect.
 const indicatorClass = computed(() => {
   if (!alert.seen) {
-    return C.AlertListItem.indicatorUnseen;
+    return [C.AlertListItem.indicatorUnseen, C.effects.shadowPulseSuccess];
   }
-  return alert.read ? C.AlertListItem.indicatorRead : C.AlertListItem.indicatorUnread;
+  return alert.read
+    ? C.AlertListItem.indicatorRead
+    : [C.AlertListItem.indicatorUnread, C.effects.shadowSecondary];
 });
 
 const row = useTemplateRef<HTMLDivElement>('row');

@@ -164,6 +164,9 @@ export const initialUserData = deepFreeze({
     // Planet natural id -> tickers left out of the load.
     exclusions: {} as Record<string, string[]>,
   },
+  // XIT NOTS. Context id -> tab id -> time of the newest notification the player
+  // has viewed there. Top-level for the same reason as routes.
+  notsViewed: {} as Record<string, Record<string, number>>,
 });
 
 export const userData = reactive({} as typeof initialUserData);
