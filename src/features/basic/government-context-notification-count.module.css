@@ -1,0 +1,7 @@
+.count {
+  &::after {
+    content: ' (' attr(data-rp-unseen-count) ')';
+    color: #f7a600;
+    white-space: pre;
+  }
+}

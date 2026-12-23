@@ -38,6 +38,12 @@ Opening a buffer that is already open (same command + params) re-focuses the exi
 
 "Welcome to APEX" (`C.LoadingState`) shows once per page load, until the startup data has arrived. Switching context reloads the page. Its blinking lights never cancel their timers, so every loop kept running, and leaking React state updates, after the screen closed. `prun-bugs` ends them (see `loading-light-timers.ts`).
 
+### Context Dropdown
+
+`CTXS` in the header lists the company and every government the player can act for. Each row (`C.ContextControls.context`) links to `#context=<id>`. That id is the `contextId` on the context's alerts and the `id` in `userDataStore.contexts`. In the company context, the game sends the alerts of every context, so counts per government need no request.
+
+Refined PrUn features do not run in a government context: `prun-api-listener.ts` ignores the game's messages there, so startup never completes.
+
 ### Left Sidebar
 - Always visible.
 - Top toggles: SCRNS (screen selector), SDBR (right sidebar visibility), BFRS (buffer list).
