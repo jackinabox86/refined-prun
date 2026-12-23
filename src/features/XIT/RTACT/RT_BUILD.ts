@@ -4,6 +4,7 @@ import { ActionStepExecuteContext } from '@src/features/XIT/ACT/shared-types';
 import { saveRouteRtId } from '@src/features/XIT/ROUTE/routes';
 import {
   addWaypointArmed,
+  applyStoreTarget,
   clickControl,
   clickEditorSave,
   commandLabel,
@@ -39,6 +40,7 @@ import {
   UNLOAD_ALL_ROW_TEXT,
   type RouteStep,
   type RouteStop,
+  type UnloadAllStep,
 } from '@src/features/XIT/RTACT/route-spec';
 import {
   isNewWaypointScope,
@@ -376,8 +378,8 @@ async function addStep(
   const summary = stepSummary(step);
   await waitAct(`Add ${summary} at ${stop.query}?`);
   if (isUnloadAllStep(step)) {
-    // One click adds the row with no pencil and no editor. Its description is the only
-    // signal, and the row can sit outside the waypoint's block, so count it over the route.
+    // One click adds the row and opens no editor. Its description is the only signal, and
+    // the row can sit outside the waypoint's block, so count it over the route.
     let rowsBefore = 0;
     await retryOn(ctx, tile, async () => {
       const scope = findWaypointScope(tile.anchor, needles);
@@ -404,6 +406,9 @@ async function addStep(
         : phaseFailed(`Could not find the new ${command} step at ${stop.query}`);
     });
     log.info(`Added ${summary} at ${stop.query}`);
+    if (step.target !== undefined && step.target !== 'both') {
+      await setUnloadAllTarget(ctx, tile, stop, step);
+    }
     return;
   }
   if (isShipmentStep(step)) {
@@ -498,6 +503,70 @@ async function addStep(
   log.info(`Filled ${title} at ${stop.query}: ${summary}`);
   await waitAct(`Save ${title}?`);
   await saveEditor(ctx, tile, title);
+}
+
+// A new Unload all step unloads into base and warehouse. Its row's Edit step opens the editor
+// with the Unload into row. Opening it is local; SAVE is the commit.
+async function setUnloadAllTarget(
+  ctx: BuildCtx,
+  tile: PrunTile,
+  stop: RouteStop,
+  step: UnloadAllStep,
+) {
+  const { waitAct, log } = ctx;
+  const title = editorTitle(step);
+  await waitAct(`Open ${title} at ${stop.query} to unload into ${step.target}?`);
+  await retryOn(ctx, tile, async () => {
+    if (findEditor(tile.anchor, title) === undefined) {
+      await waitFor(() => findUnloadAllEdit(tile) !== undefined, 3000);
+      const edit = findUnloadAllEdit(tile);
+      if (edit === undefined) {
+        return phaseFailed(`Could not find the Edit control for Unload all at ${stop.query}`);
+      }
+      try {
+        await clickEdit(edit);
+      } catch (err) {
+        return phaseFailed(err instanceof Error ? err.message : `Could not open ${title}`);
+      }
+      await waitFor(() => findEditor(tile.anchor, title) !== undefined, 5000);
+    }
+    const editor = findEditor(tile.anchor, title);
+    if (editor === undefined) {
+      return phaseFailed(`Could not find ${title}`);
+    }
+    try {
+      await applyStoreTarget(editor, step.target);
+    } catch (err) {
+      return phaseFailed(err instanceof Error ? err.message : `Could not fill ${title}`);
+    }
+    return phaseOk(undefined);
+  });
+  log.info(`Filled ${title} at ${stop.query}: ${stepSummary(step)}`);
+  await waitAct(`Save ${title}?`);
+  await saveEditor(ctx, tile, title);
+}
+
+// The Edit control on the newest Unload all row. Stops are built in order, so the newest row
+// is the last one in the route. Walk up from its description to the first element that holds
+// one step edit; more than one means the walk left the row.
+function findUnloadAllEdit(tile: PrunTile): HTMLElement | undefined {
+  const holds = (el: Element) => (el.textContent ?? '').includes(UNLOAD_ALL_ROW_TEXT);
+  const texts = Array.from(tile.anchor.querySelectorAll('*')).filter(
+    el => holds(el) && !Array.from(el.children).some(holds),
+  );
+  let current: Element | null = texts[texts.length - 1] ?? null;
+  for (let depth = 0; current !== null && depth < 6; depth++) {
+    revealHover(current);
+    const edits = stepEdits(current);
+    if (edits.length === 1) {
+      return edits[0];
+    }
+    if (edits.length > 1) {
+      return undefined;
+    }
+    current = current.parentElement;
+  }
+  return undefined;
 }
 
 // The Edit control of the step just added at a waypoint. Undefined until the route gains a step.

@@ -17,6 +17,11 @@ export type LoadLimit = UnitsLimit | CapacityLimit;
 export type UnloadLimit = UnitsLimit | AllCarriedLimit;
 export type RefuelLimit = UnitsLimit | CapacityLimit;
 
+// The game's Load from / Unload into row. Absent keeps the game's default, base and warehouse.
+export type StoreTarget = 'base' | 'warehouse' | 'both';
+
+const STORE_TARGETS: readonly StoreTarget[] = ['base', 'warehouse', 'both'];
+
 export interface LoadStep {
   kind: 'load';
   ticker: string;
@@ -24,6 +29,7 @@ export interface LoadStep {
   max: LoadLimit;
   // The game's Retain units: left at the location, everything above it is loaded.
   retain?: number;
+  target?: StoreTarget;
 }
 
 export interface UnloadStep {
@@ -31,6 +37,7 @@ export interface UnloadStep {
   ticker: string;
   min: UnloadLimit;
   max: UnloadLimit;
+  target?: StoreTarget;
 }
 
 export interface WaitStep {
@@ -53,10 +60,12 @@ export interface ShipmentStep {
   kind: 'load-shipment' | 'unload-shipment';
 }
 
-// The game's Unload all command on a waypoint. It has no ticker and no editor: it unloads
-// everything the ship carries at that waypoint.
+// The game's Unload all command on a waypoint. It has no ticker, and one click adds it with
+// no editor: it unloads everything the ship carries at that waypoint. The row's Edit step
+// opens the editor with the Unload into row.
 export interface UnloadAllStep {
   kind: 'unload-all';
+  target?: StoreTarget;
 }
 
 // Steps the game opens an editor for after they are added.
@@ -152,8 +161,8 @@ export function shipmentRowText(step: ShipmentStep): string {
     : 'All shipments bound for this waypoint';
 }
 
-// The description the game shows on an Unload all step's row once it is added. The row has
-// no pencil and no editor, so this is the only signal that the step landed.
+// The description the game shows on an Unload all step's row once it is added. The click
+// opens no editor, so this is the only signal that the step landed.
 export const UNLOAD_ALL_ROW_TEXT = 'All materials in the cargo hold';
 
 // Plain-text step for the RTEXEC preview and log: "Load 120 RAT", "Unload all DW carried".
@@ -162,7 +171,7 @@ export function stepSummary(step: RouteStep): string {
     case 'load':
       return loadText(step);
     case 'unload':
-      return `Unload ${amountText(step.ticker, step.min, step.max)}`;
+      return `Unload ${amountText(step.ticker, step.min, step.max)}${targetText(step)}`;
     case 'refuel':
       return `Refuel ${step.tank} from ${step.source === 'ship' ? 'ship' : 'local'}, ${rangeText(step.min, step.max, 'SF')}`;
     case 'wait':
@@ -172,8 +181,21 @@ export function stepSummary(step: RouteStep): string {
     case 'unload-shipment':
       return 'Unload shipments';
     case 'unload-all':
-      return 'Unload all carried';
+      return `Unload all carried${targetText(step)}`;
   }
+}
+
+// " into base", " from warehouse". Empty when the step keeps the game's default.
+function targetText(step: LoadStep | UnloadStep | UnloadAllStep): string {
+  if (step.target === undefined) {
+    return '';
+  }
+  return ` ${step.kind === 'load' ? 'from' : 'into'} ${targetLabel(step.target)}`;
+}
+
+// The word the game shows for a target in the Load from / Unload into row.
+export function targetLabel(target: StoreTarget): string {
+  return target === 'both' ? 'base and warehouse' : target;
 }
 
 function limitText(limit: LoadLimit | UnloadLimit): string {
@@ -208,6 +230,10 @@ function amountText(ticker: string, min: LoadLimit | UnloadLimit, max: LoadLimit
 
 // "Load excess RAT, retain 120": take everything above what the location keeps.
 function loadText(step: LoadStep): string {
+  return loadAmountText(step) + targetText(step);
+}
+
+function loadAmountText(step: LoadStep): string {
   const retain = step.retain ?? 0;
   if (retain <= 0) {
     return `Load ${amountText(step.ticker, step.min, step.max)}`;
@@ -250,8 +276,10 @@ export function routeSummaryLines(spec: RouteSpec, shipId?: string): string[] {
   return lines;
 }
 
-export function editorTitle(step: EditableStep): string {
+export function editorTitle(step: EditableStep | UnloadAllStep): string {
   switch (step.kind) {
+    case 'unload-all':
+      return 'Edit unload all step';
     case 'load':
       return 'Edit load step';
     case 'unload':
@@ -322,13 +350,63 @@ function parseStep(
     }
     return { ok: true, step: { kind: kind === 'load' ? 'load-shipment' : 'unload-shipment' } };
   }
-  if (kind === 'load' || kind === 'unload' || kind === 'refuel') {
+  if (
+    kind === 'unload' &&
+    tokens[1]?.toLowerCase() === 'all' &&
+    (tokens.length === 2 || tokens[2].toLowerCase() === 'into')
+  ) {
+    return parseUnloadAll(tokens, line);
+  }
+  if (kind === 'load' || kind === 'unload') {
+    const split = splitTarget(tokens, kind === 'load' ? 'from' : 'into', line);
+    if (!split.ok) {
+      return split;
+    }
+    const parsed = parseCargoStep(kind, split.tokens, line);
+    if (!parsed.ok) {
+      return parsed;
+    }
+    return { ok: true, step: withTarget(parsed.step as LoadStep | UnloadStep, split.target) };
+  }
+  if (kind === 'refuel') {
     return parseCargoStep(kind, tokens, line);
   }
   if (kind === 'wait') {
     return parseWait(tokens, line);
   }
   return { ok: false, error: `Line ${line}: unknown step "${tokens[0] ?? ''}"` };
+}
+
+// "unload all" and "unload all into base". "unload ALL 1 2" stays a material ticker.
+function parseUnloadAll(
+  tokens: string[],
+  line: number,
+): { ok: true; step: UnloadAllStep } | { ok: false; error: string } {
+  const split = splitTarget(tokens, 'into', line);
+  if (!split.ok) {
+    return split;
+  }
+  if (split.tokens.length !== 2) {
+    return { ok: false, error: `Line ${line}: unload all [into TARGET]` };
+  }
+  return { ok: true, step: withTarget({ kind: 'unload-all' }, split.target) };
+}
+
+// Takes a trailing "from TARGET" or "into TARGET" off the step's words.
+function splitTarget(
+  tokens: string[],
+  word: 'from' | 'into',
+  line: number,
+): { ok: true; tokens: string[]; target?: StoreTarget } | { ok: false; error: string } {
+  const at = tokens.length - 2;
+  if (at < 1 || tokens[at].toLowerCase() !== word) {
+    return { ok: true, tokens };
+  }
+  const target = tokens[at + 1].toLowerCase();
+  if (!STORE_TARGETS.includes(target as StoreTarget)) {
+    return { ok: false, error: `Line ${line}: ${word} must be base, warehouse, or both` };
+  }
+  return { ok: true, tokens: tokens.slice(0, at), target: target as StoreTarget };
 }
 
 function parseCargoStep(
@@ -367,8 +445,8 @@ function parseCargoStep(
       ok: false,
       error:
         kind === 'load'
-          ? `Line ${line}: load TICKER MIN MAX [retain N]`
-          : `Line ${line}: unload TICKER MIN MAX`,
+          ? `Line ${line}: load TICKER MIN MAX [retain N] [from TARGET]`
+          : `Line ${line}: unload TICKER MIN MAX [into TARGET]`,
     };
   }
   const ticker = tokens[1].toUpperCase();
@@ -556,7 +634,11 @@ function parsePayloadStep(
     return { ok: true, step: { kind } };
   }
   if (kind === 'unload-all') {
-    return { ok: true, step: { kind } };
+    const target = payloadTarget(step);
+    if (!target.ok) {
+      return target;
+    }
+    return { ok: true, step: withTarget({ kind }, target.target) };
   }
   if (kind === 'wait') {
     const wait = step as { amount?: unknown; unit?: unknown };
@@ -607,6 +689,10 @@ function parsePayloadStep(
   if (typeof cargo.ticker !== 'string' || !/^[A-Z0-9]{1,4}$/.test(cargo.ticker)) {
     return { ok: false, error: 'Route payload ticker is invalid' };
   }
+  const target = payloadTarget(step);
+  if (!target.ok) {
+    return target;
+  }
   if (kind === 'load') {
     const min = payloadLimit(cargo.min, 'load');
     const max = payloadLimit(cargo.max, 'load');
@@ -623,7 +709,7 @@ function parsePayloadStep(
       }
       load.retain = cargo.retain;
     }
-    return { ok: true, step: load };
+    return { ok: true, step: withTarget(load, target.target) };
   }
   const min = payloadLimit(cargo.min, 'unload');
   const max = payloadLimit(cargo.max, 'unload');
@@ -633,10 +719,34 @@ function parsePayloadStep(
   if (!max.ok) {
     return max;
   }
-  return {
-    ok: true,
-    step: { kind: 'unload', ticker: cargo.ticker, min: min.limit, max: max.limit },
+  const unload: UnloadStep = {
+    kind: 'unload',
+    ticker: cargo.ticker,
+    min: min.limit,
+    max: max.limit,
   };
+  return { ok: true, step: withTarget(unload, target.target) };
+}
+
+function payloadTarget(
+  step: object,
+): { ok: true; target?: StoreTarget } | { ok: false; error: string } {
+  const target = (step as { target?: unknown }).target;
+  if (target === undefined) {
+    return { ok: true };
+  }
+  if (!STORE_TARGETS.includes(target as StoreTarget)) {
+    return { ok: false, error: 'Route payload target must be base, warehouse, or both' };
+  }
+  return { ok: true, target: target as StoreTarget };
+}
+
+// Sets the target only when there is one, so a step without it keeps its old shape.
+function withTarget<T extends LoadStep | UnloadStep | UnloadAllStep>(
+  step: T,
+  target: StoreTarget | undefined,
+): T {
+  return target === undefined ? step : { ...step, target };
 }
 
 function payloadLimit(
