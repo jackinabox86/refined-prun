@@ -11,6 +11,8 @@ const templates: Record<string, string> = {
   'Alert.SHIP_FLIGHT_ENDED': '{registration} arrived at {destination}.',
   'Alert.SHIP_ROUTE_EXECUTION_COMPLETED': '{ship} completed {route}.',
   'Alert.POPULATION_PROJECT_UPGRADED': '{type} at {address} is level {level}.',
+  'Alert.COMEX_ORDER_FILLED': 'Filled at {exchangeName}.',
+  'Alert.GATEWAY_LINK_ESTABLISHED': '{gateway} to {otherGateway}.',
   'Alert.RELEASE_NOTES': 'New release.',
   'Alert.USER_STEAM_REVIEW': '{missing}',
   'ConditionType.CONDITION_PAYMENT': 'payment',
@@ -58,25 +60,29 @@ describe('getAlertText', () => {
     );
   });
 
-  it('marks a planet name, but not the same word elsewhere or a station', () => {
-    const parts = (destination: unknown) =>
+  it('marks planets, stations and gateways, but not the same word elsewhere', () => {
+    const places = (type: PrunApi.AlertType, data: Record<string, unknown>) =>
       getAlertTextParts({
-        type: 'SHIP_FLIGHT_ENDED',
+        type,
         naturalId: 'n',
-        data: [
-          { key: 'registration', value: 'Katoa' },
-          { key: 'destination', value: destination },
-        ],
-      } as PrunApi.Alert);
-    expect(parts(planet)).toEqual([
-      { text: 'Katoa arrived at ', isPlanet: false },
-      { text: 'Katoa', isPlanet: true },
-      { text: '.', isPlanet: false },
+        data: Object.entries(data).map(([key, value]) => ({ key, value })),
+      } as PrunApi.Alert).map(x => (x.isPlace ? `[${x.text}]` : x.text));
+    const station = { type: 'STATION', entity: { id: 'x', name: 'Antares Station' } };
+
+    expect(places('SHIP_FLIGHT_ENDED', { registration: 'Katoa', destination: planet })).toEqual([
+      'Katoa arrived at ',
+      '[Katoa]',
+      '.',
     ]);
-    const station = { type: 'STATION', entity: { id: 'x', naturalId: 'ANT', name: 'Antares' } };
-    expect(parts({ address: { lines: [planet.address.lines[0], station] } })).toEqual([
-      { text: 'Katoa arrived at Antares.', isPlanet: false },
-    ]);
+    expect(
+      places('SHIP_FLIGHT_ENDED', { destination: { address: { lines: [station] } } }),
+    ).toContain('[Antares Station]');
+    expect(
+      places('COMEX_ORDER_FILLED', { exchange: { name: 'Antares Station Commodity Exchange' } }),
+    ).toEqual(['Filled at ', '[Antares Station]', ' Commodity Exchange.']);
+    expect(
+      places('GATEWAY_LINK_ESTABLISHED', { gateway: { name: 'North' }, otherGateway: {} }),
+    ).toEqual(['[North]', ' to --.']);
   });
 
   it('resolves contract, ship and building names from the stores', () => {

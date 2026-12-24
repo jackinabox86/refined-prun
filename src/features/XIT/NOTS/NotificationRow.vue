@@ -65,7 +65,7 @@ async function onClick(ev: MouseEvent) {
         <span
           v-for="(part, i) in getAlertTextParts(alert)"
           :key="i"
-          :class="{ [$style.planet]: part.isPlanet }"
+          :class="{ [$style.place]: part.isPlace }"
           >{{ part.text }}</span
         >
         <span :class="C.AlertListItem.time">{{ time }}</span>
@@ -112,7 +112,7 @@ async function onClick(ev: MouseEvent) {
   text-transform: uppercase;
 }
 
-.planet {
+.place {
   color: #f7a600;
 }
 
