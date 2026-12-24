@@ -9,6 +9,7 @@
     "url": "https://github.com/refined-prun/refined-prun.git"
   },
   "scripts": {
+    "check": "node scripts/check.mjs",
     "compile": "tsc --noEmit && pnpm run lint",
     "build": "pnpm run clean && pnpm run compile && vite build",
     "build:fast": "pnpm run clean && vite build",
@@ -17,7 +18,7 @@
     "clean": "rimraf dist",
     "dev": "cross-env NODE_ENV=development vite build -w --mode development",
     "fix": "pnpm exec eslint ./ --fix --concurrency auto",
-    "lint": "pnpm exec eslint --concurrency auto",
+    "lint": "pnpm exec eslint --concurrency off",
     "prepare": "husky",
     "prettier": "prettier . --write --ignore-path .prettierignore",
     "open": "scripts\\open-local.bat",
