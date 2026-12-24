@@ -32,8 +32,9 @@ For feature work (new feature, fix feature, refactor, PR review), create the fol
 - Revise the plan and present todo items to the user
 - Once the user accepts, create revised todo items
 - Execute — delegate per `## DELEGATION` below
-- Check your work: `pnpm run compile` (types + lint) always; verify UI-visible changes
-  against the real game in a browser harness (see `## DELEGATION`)
+- Check your work: `pnpm run check` (types + lint of changed files) always; verify UI-visible
+  changes against the real game in a browser harness (see `## DELEGATION`). The full lint runs
+  on GitHub: the PR's Lint Check must be green before you call the work done
 
 For small tasks (one-line fixes, running tests, infra chores, questions): skip the plan-approval round trip. Still read the docs relevant to whatever you touch.
 
@@ -62,7 +63,7 @@ Implementation and verification are both delegated, not done in the orchestratin
   deliberately not part of this repository; where it is available, drive it from a
   sub-agent so screenshots and DOM dumps stay out of the orchestrating session's context.
   Where it is not (a cloud agent, CI, a fresh clone), say so once and fall back to
-  `pnpm run compile` plus reasoning from the docs — do not try to stand a harness up.
+  `pnpm run check` plus reasoning from the docs — do not try to stand a harness up.
 
 ## DISTILL
 

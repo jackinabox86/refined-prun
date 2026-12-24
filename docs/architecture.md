@@ -8,12 +8,15 @@ Stack: TypeScript, Vue 3, Vite (content scripts), CSS Modules. Package manager: 
 
 | Command | Does |
 |---------|------|
-| `pnpm run compile` | `tsc --noEmit` + eslint. **The check to run on any change** — some rules (e.g. `strict-boolean-expressions`) fail only here, not in tsc. |
+| `pnpm run check` | `tsc --noEmit` + eslint on files changed since the merge base with `origin/main`, including uncommitted and untracked ones. **The check to run on any change** — some rules (e.g. `strict-boolean-expressions`) fail only in eslint, not in tsc. |
+| `pnpm run compile` | `tsc --noEmit` + eslint on the whole project. Slow and memory-hungry; GitHub runs it on every PR. |
 | `pnpm run build` | clean + compile + `vite build` → `dist/` |
 | `pnpm run build:fast` | clean + `vite build`, skipping the checks — for the browser-test loop |
 | `pnpm run fix` | eslint `--fix` |
 | `pnpm run dev` | watch-mode development build |
 | `pnpm run test` | `vitest run` |
+
+`pnpm run check` can miss a typed-rule error that a change causes in an untouched file. The full lint on GitHub catches it, so the PR's Lint Check must be green before the work is called done.
 
 `pnpm run dev` is the only build that may grant `https://apex.staging.prosperousuniverse.com`. Vite copies `public/manifest.json` into `dist/` with no transform (`vite:prepare-out-dir` at `renderStart`). `devStagingManifestPlugin` in `vite.config.mts` rewrites that copy in `closeBundle` when `NODE_ENV === 'development'`. `pnpm run build` does not set that variable, and its `dist/manifest.json` stays byte-identical to `public/manifest.json`.
 
@@ -37,7 +40,7 @@ match — `dist/virtual/<Component>.vue2.js` holds the literal, `dist/virtual/<m
 reads, and interfaces are erased by then, so what the grep finds is what runs.
 
 A fresh clone has no `node_modules` — run `pnpm install --frozen-lockfile` before
-`pnpm run compile` / `pnpm run lint`, or `tsc` reports missing `chrome`/`node`/`vite/client`
+`pnpm run check` / `pnpm run lint`, or `tsc` reports missing `chrome`/`node`/`vite/client`
 type libraries, which reads like a broken tsconfig rather than a missing install. Cloud
 sessions (Claude Code on the web) always start from a fresh clone.
 
