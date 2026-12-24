@@ -23,6 +23,8 @@ const tile = useTile();
 const label = computed(() => getAlertTypeLabel(alert.type) ?? unknownAlertTypeLabel);
 const command = computed(() => getAlertCommand(alert));
 const time = computed(() => dayjs(alert.time.timestamp).from(timestampEachMinute.value));
+// Nearly every market notification names the same few exchanges.
+const highlightPlaces = computed(() => getAlertCategory(alert.type) !== 'MARKET');
 const isTodo = computed(() => getNotificationTodo(alert.id) !== undefined);
 
 // The unseen class has no color of its own. The game pairs it with the effect.
@@ -65,7 +67,7 @@ async function onClick(ev: MouseEvent) {
         <span
           v-for="(part, i) in getAlertTextParts(alert)"
           :key="i"
-          :class="{ [$style.place]: part.isPlace }"
+          :class="{ [$style.place]: part.isPlace && highlightPlaces }"
           >{{ part.text }}</span
         >
         <span :class="C.AlertListItem.time">{{ time }}</span>
