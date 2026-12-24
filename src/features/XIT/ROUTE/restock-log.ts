@@ -77,14 +77,11 @@ function useDetail(site: PrunApi.Site, ticker: string, days: number) {
   if (burn === undefined) {
     return `${fixed02(days)} days of use`;
   }
-  let text = `${fixed02(days)} days × ${fixed02(-burn.dailyAmount)} a day`;
-  const floorDays = Math.max(0, MIN_WORKFORCE_DAYS - days);
-  if (floorDays > 0 && burn.workforce > 0) {
-    text +=
-      ` + ${fixed02(floorDays)} days × ${fixed02(burn.workforce)} workforce use, ` +
-      'as workforce always gets a full day';
+  // The workforce minimum adds to the plain formula, so it would not add up here.
+  if (days < MIN_WORKFORCE_DAYS && burn.workforce > 0) {
+    return 'Base use for this departure, rounded up';
   }
-  return `${text} + 1 spare, rounded up`;
+  return `${fixed02(days)} days × ${fixed02(-burn.dailyAmount)} a day + 1 spare, rounded up`;
 }
 
 // Why one departure loads what it does, per ticker.

@@ -201,6 +201,11 @@ function expectAddsUp(log: readonly RestockMaterialLog[], bill: Record<string, n
       }
     }
     expect(partsOf(line).map(x => x.label)).not.toContain('Not explained');
+    expect(
+      partsOf(line)
+        .map(x => x.detail)
+        .join(),
+    ).not.toContain('full day');
   }
 }
 
