@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import SectionHeader from '@src/components/SectionHeader.vue';
 import Active from '@src/components/forms/Active.vue';
+import Commands from '@src/components/forms/Commands.vue';
 import NumberInput from '@src/components/forms/NumberInput.vue';
+import PrunButton from '@src/components/PrunButton.vue';
+import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { userData } from '@src/store/user-data';
 </script>
 
@@ -23,5 +26,8 @@ import { userData } from '@src/store/user-data';
       tooltip="Origin countdown in XIT ROUTEBURN turns yellow at or below this many days.">
       <NumberInput v-model="userData.settings.routeSupply.yellow" float />
     </Active>
+    <Commands>
+      <PrunButton primary @click="showBuffer('XIT RESTOCKLOG')">RESTOCK LOG</PrunButton>
+    </Commands>
   </form>
 </template>

@@ -47,6 +47,29 @@ import { userData } from '@src/store/user-data';
 // The countdown looks this far ahead at least. Past it, the origin reads as covered.
 const MIN_HORIZON_DAYS = 30;
 
+// Why a departure loads what it does:
+// - planned: no ship runs the route, so a first full load departs now.
+// - loading: the ship is loading now, so it takes the full load.
+// - unknownLap: the lap time is unknown, so the load cannot be cut to a top-up.
+// - topUp: only what the bases use since the departure before.
+// - stretch: a later origin visit of the lap under way.
+export type RestockReason = 'planned' | 'loading' | 'unknownLap' | 'topUp' | 'stretch';
+
+export interface RestockDraw extends OriginDraw {
+  reason: RestockReason;
+  // Supply days the load was planned for. Undefined is the route's own supply days.
+  supplyDays?: number;
+  // The origin visit a stretch loads at, as an ordinal.
+  visit?: number;
+}
+
+export interface RestockRun {
+  route: UserData.ShippingRoute;
+  // Undefined when no ship runs the route.
+  ship: string | undefined;
+  draws: RestockDraw[];
+}
+
 export interface OriginRow {
   key: string;
   kind: 'cx' | 'base';
@@ -64,6 +87,9 @@ export interface OriginRow {
   // What the routes need bought here for the resupply days, before stock: every
   // departure estimated inside them, at its full load.
   restock: Record<string, number>;
+  // The departures `restock` adds up, one entry per ship and per route no ship runs.
+  // Rounded up entry by entry. XIT RESTOCKLOG explains the bill from these.
+  restockRuns: RestockRun[];
   // Every running lap's load here, up to horizonDays.
   draws: OriginDraw[];
   // How many of those loads the store covers before the first it cannot.
@@ -94,7 +120,7 @@ export function originLapNeed(route: UserData.ShippingRoute, supplyDays?: number
   if (lap === undefined) {
     return undefined;
   }
-  const { caps, tanks, segments } = lap;
+  const { segments } = lap;
   const first = segments[0];
   if (first === undefined) {
     return undefined;
@@ -110,25 +136,48 @@ export function originLapNeed(route: UserData.ShippingRoute, supplyDays?: number
       departureBill(segment.bases, segment.plan.sourced, segment.plan.departureExtra),
     );
   }
-  if (route.loop !== false) {
-    let stl = caps.stl - (tanks.stl.at(-1)?.level ?? caps.stl);
-    let ftl = caps.ftl - (tanks.ftl.at(-1)?.level ?? caps.ftl);
-    if (tanks.arrivals.length > 1) {
-      stl = 0;
-      ftl = 0;
-      for (const arrival of tanks.arrivals) {
-        stl += caps.stl - arrival.stl;
-        ftl += caps.ftl - arrival.ftl;
-      }
-    }
-    if (stl > 0) {
-      need.SF = (need.SF ?? 0) + Math.ceil(stl);
-    }
-    if (ftl > 0) {
-      need.FF = (need.FF ?? 0) + Math.ceil(ftl);
-    }
+  const refill = lapTankRefill(route, lap);
+  if (refill.stl > 0) {
+    need.SF = (need.SF ?? 0) + refill.stl;
+  }
+  if (refill.ftl > 0) {
+    need.FF = (need.FF ?? 0) + refill.ftl;
   }
   return need;
+}
+
+type LapPlan = NonNullable<ReturnType<typeof planLap>>;
+
+// The fuel that refills the tanks a whole lap burned, one refill per origin visit.
+// A one-way route does not come back to refill.
+export function lapTankRefill(route: UserData.ShippingRoute, lap: LapPlan) {
+  if (route.loop === false) {
+    return { stl: 0, ftl: 0 };
+  }
+  const { caps, tanks } = lap;
+  let stl = caps.stl - (tanks.stl.at(-1)?.level ?? caps.stl);
+  let ftl = caps.ftl - (tanks.ftl.at(-1)?.level ?? caps.ftl);
+  if (tanks.arrivals.length > 1) {
+    stl = 0;
+    ftl = 0;
+    for (const arrival of tanks.arrivals) {
+      stl += caps.stl - arrival.stl;
+      ftl += caps.ftl - arrival.ftl;
+    }
+  }
+  return { stl: Math.max(0, Math.ceil(stl)), ftl: Math.max(0, Math.ceil(ftl)) };
+}
+
+// The fuel that refills the tanks a ship arrives with at a later origin visit.
+export function visitTankRefill(lap: LapPlan, visit: number) {
+  const arrival = lap.tanks.arrivals[visit - 1];
+  if (arrival === undefined) {
+    return { stl: 0, ftl: 0 };
+  }
+  return {
+    stl: Math.max(0, Math.ceil(lap.caps.stl - arrival.stl)),
+    ftl: Math.max(0, Math.ceil(lap.caps.ftl - arrival.ftl)),
+  };
 }
 
 // The tons ROUTECONFIG plans aboard on each TRANSITS leg. Undefined until the
@@ -155,7 +204,7 @@ export function routeLegPayloads(route: UserData.ShippingRoute) {
   );
 }
 
-function planLap(route: UserData.ShippingRoute, supplyDays?: number) {
+export function planLap(route: UserData.ShippingRoute, supplyDays?: number) {
   const hold = cargoForRouteShip(route);
   if (hold === undefined) {
     return undefined;
@@ -169,7 +218,7 @@ function planLap(route: UserData.ShippingRoute, supplyDays?: number) {
   if (segments === undefined || segments.length === 0) {
     return undefined;
   }
-  return { caps, tanks, segments };
+  return { caps, tanks, fuel, segments };
 }
 
 // What a later origin visit (ordinal >= 1) takes out of the origin stockpile:
@@ -182,16 +231,12 @@ function originStretchNeed(route: UserData.ShippingRoute, visit: number, supplyD
     return undefined;
   }
   const need = departureBill(segment.bases, segment.plan.sourced, segment.plan.departureExtra);
-  const arrival = lap.tanks.arrivals[visit - 1];
-  if (arrival !== undefined) {
-    const stl = Math.ceil(lap.caps.stl - arrival.stl);
-    const ftl = Math.ceil(lap.caps.ftl - arrival.ftl);
-    if (stl > 0) {
-      need.SF = (need.SF ?? 0) + stl;
-    }
-    if (ftl > 0) {
-      need.FF = (need.FF ?? 0) + ftl;
-    }
+  const refill = visitTankRefill(lap, visit);
+  if (refill.stl > 0) {
+    need.SF = (need.SF ?? 0) + refill.stl;
+  }
+  if (refill.ftl > 0) {
+    need.FF = (need.FF ?? 0) + refill.ftl;
   }
   return withFuelBuffer(need);
 }
@@ -236,6 +281,7 @@ export function originStoreStock(stop: UserData.ShippingRouteStop) {
 
 interface Running {
   route: UserData.ShippingRoute;
+  ship: string;
   laps: number[];
   // Later origin visits of the lap under way that have not loaded yet.
   laterLoads: { visit: number; time: number }[];
@@ -284,6 +330,7 @@ function runningRoutes(now: number, until: number) {
       : laterOriginLoads(execution, atWaypoint, originVisitIndexes(saved.stops), eta, now);
     running.push({
       route: saved,
+      ship: ship?.name ?? ship?.registration ?? execution.shipId.slice(0, 8),
       laps: lapStarts({
         now,
         until,
@@ -326,6 +373,13 @@ function roundUp(materials: Record<string, number>) {
   return result;
 }
 
+function addRestockRun(row: OriginRow, run: RestockRun, until: number) {
+  const draws = run.draws.filter(x => x.time <= until);
+  if (draws.length > 0) {
+    row.restockRuns.push({ ...run, draws });
+  }
+}
+
 export function originRows(now: number): OriginRow[] {
   const settings = userData.settings.routeSupply;
   const horizonDays = Math.max(MIN_HORIZON_DAYS, settings.days * 2, settings.yellow);
@@ -355,6 +409,7 @@ export function originRows(now: number): OriginRow[] {
         horizonDays,
         partial: false,
         restock: {},
+        restockRuns: [],
         draws: [],
         covered: 0,
         stop,
@@ -379,10 +434,18 @@ export function originRows(now: number): OriginRow[] {
         waitMs: waitSeconds(route.wait) * 1000,
       });
       row.partial ||= plan.partial;
-      row.draws.push(...plan.draws.map(draw => ({ ...draw, route: route.id, planned: true })));
+      const planned = plan.draws.map((draw, i): RestockDraw => {
+        const base = { ...draw, route: route.id, planned: true };
+        const previous = plan.draws[i - 1];
+        return previous === undefined
+          ? { ...base, reason: 'planned' }
+          : { ...base, reason: 'topUp', supplyDays: (draw.time - previous.time) / daysToMs(1) };
+      });
+      row.draws.push(...planned);
       // Its first draw departs now and carries the full working set.
       if (need !== undefined) {
         row.restock = addMaterials(row.restock, drawTotal(plan.draws, restockUntil));
+        addRestockRun(row, { route, ship: undefined, draws: planned }, restockUntil);
       }
       continue;
     }
@@ -397,7 +460,7 @@ export function originRows(now: number): OriginRow[] {
     const topUp = topUpNeeds(route, need);
     for (const run of mine) {
       row.partial ||= run.partial;
-      const runDraws: OriginDraw[] = [];
+      const runDraws: RestockDraw[] = [];
       // The lap under way still loads its later stretches here. A looping ship
       // replaces one lap of those bases' use; a one-way ship takes the full bill.
       const stretchDays =
@@ -408,7 +471,14 @@ export function originRows(now: number): OriginRow[] {
           row.partial = true;
           continue;
         }
-        runDraws.push({ time: load.time, need: stretch, route: route.id });
+        runDraws.push({
+          time: load.time,
+          need: stretch,
+          route: route.id,
+          reason: 'stretch',
+          supplyDays: stretchDays,
+          visit: load.visit,
+        });
       }
       for (let i = 0; i < run.laps.length; i++) {
         const time = run.laps[i]!;
@@ -416,15 +486,23 @@ export function originRows(now: number): OriginRow[] {
         // it on the route, so its first draw only replaces the lap before.
         const gap = i === 0 ? run.lapMs : time - run.laps[i - 1]!;
         if ((i === 0 && run.loadingNow) || gap === undefined) {
-          runDraws.push({ time, need, route: route.id });
+          const reason = i === 0 && run.loadingNow ? 'loading' : 'unknownLap';
+          runDraws.push({ time, need, route: route.id, reason });
           continue;
         }
-        runDraws.push({ time, need: topUp(gap), route: route.id });
+        runDraws.push({
+          time,
+          need: topUp(gap),
+          route: route.id,
+          reason: 'topUp',
+          supplyDays: gap / daysToMs(1),
+        });
       }
       row.draws.push(...runDraws);
       // A one-way route is never restocked for: it has no next lap.
       if (run.repeats) {
         row.restock = addMaterials(row.restock, drawTotal(runDraws, restockUntil));
+        addRestockRun(row, { route, ship: run.ship, draws: runDraws }, restockUntil);
       }
     }
   }
