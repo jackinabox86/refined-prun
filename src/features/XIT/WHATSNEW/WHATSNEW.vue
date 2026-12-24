@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { userData } from '@src/store/user-data';
 import SectionHeader from '@src/components/SectionHeader.vue';
-import { releasedChangelog, markChangelogSeen } from './changelog-data';
+import { releasedChangelog, markChangelogSeen, splitCodeSpans } from './changelog-data';
 
 // Snapshot before markChangelogSeen overwrites it, so this open can still tell which
 // releases are new relative to the last time the user looked.
@@ -28,7 +28,16 @@ void markChangelogSeen();
       </SectionHeader>
       <div v-for="section in release.sections" :key="section.category" :class="$style.section">
         <div :class="$style.category">{{ section.category }}</div>
-        <div v-for="item in section.items" :key="item" :class="$style.item">{{ item }}</div>
+        <ul :class="$style.items">
+          <li v-for="item in section.items" :key="item" :class="$style.item">
+            <span
+              v-for="(part, partIndex) in splitCodeSpans(item)"
+              :key="partIndex"
+              :class="part.code ? $style.code : undefined"
+              >{{ part.text }}</span
+            >
+          </li>
+        </ul>
       </div>
     </div>
   </div>
@@ -40,7 +49,7 @@ void markChangelogSeen();
 }
 
 .release {
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .newTag {
@@ -50,20 +59,28 @@ void markChangelogSeen();
 }
 
 .section {
-  margin-top: 4px;
-  margin-left: 4px;
+  margin: 10px 4px 0;
 }
 
 .category {
+  color: rgb(247, 166, 0);
   font-weight: bold;
-  opacity: 0.8;
+}
+
+.items {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  list-style: disc;
 }
 
 .item {
-  margin-left: 8px;
+  margin-bottom: 6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 
-  &::before {
-    content: '- ';
-  }
+.code {
+  color: rgb(255, 255, 255);
+  font-weight: bold;
 }
 </style>
