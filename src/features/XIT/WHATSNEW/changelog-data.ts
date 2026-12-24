@@ -43,6 +43,21 @@ function parseChangelog(text: string): ChangelogRelease[] {
   return releases;
 }
 
+export interface ChangelogTextPart {
+  text: string;
+  code: boolean;
+}
+
+// Splits an entry on its `code` spans, dropping the backticks. An unpaired backtick stays as text.
+export function splitCodeSpans(item: string): ChangelogTextPart[] {
+  return item
+    .split(/(`[^`]+`)/)
+    .filter(x => x !== '')
+    .map(x =>
+      /^`[^`]+`$/.test(x) ? { text: x.slice(1, -1), code: true } : { text: x, code: false },
+    );
+}
+
 // Everything actually shipped to users: excludes "Unreleased" (not live yet) and
 // boundary markers with no recorded entries (e.g. the "changelog starts here" release).
 export const releasedChangelog = parseChangelog(changelogRaw).filter(
