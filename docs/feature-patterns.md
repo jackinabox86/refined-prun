@@ -1477,6 +1477,8 @@ The browser's own shift-click default is separate from the game's handler: shift
 
 - **The marker.** Green for unseen, blue for unread, dim for read. The game's `indicatorUnseen` class has no color: the green comes from `C.effects.shadowPulseSuccess`, which must be added with it.
 
+The `Governments` menu at the bottom left lists every government context with its unseen count, those with unseen notifications first. A click on a row clicks the game's own `CTXS` row (`switchContext`), because following a `#context=<id>` link in the same tab changes the address without switching the game (live 2026-12-24). The game data has no name for a government, so names come from the `CTXS` rows, which stay in the page while that menu is closed (`contextNames`, `src/infrastructure/prun-ui/context-names.ts`).
+
 The tab counts are the game's unseen notifications. Leaving a tab or closing the panel marks that tab's notifications seen in the game, so `NOTS`, its header counter and `XIT NOTS` always agree.
 
 The tab of each type is one line in `alertCategoryByType` (`src/core/alert-types.ts`), next to the type labels that `nots-notification-type-label` uses.

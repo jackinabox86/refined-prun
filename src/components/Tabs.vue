@@ -4,6 +4,8 @@ import { getTabColumns } from '@src/components/tab-columns';
 export interface Tab {
   id: string;
   label: string;
+  // Shown in yellow after the label, unless it is zero.
+  count?: number;
   component: Component;
 }
 
@@ -47,7 +49,7 @@ if (fillWidth) {
   const resizeObserver = new ResizeObserver(updateColumns);
   onMounted(() => resizeObserver.observe(tabRow.value!));
   onUnmounted(() => resizeObserver.disconnect());
-  watch(() => tabs.map(x => x.label).join(), updateColumns, { flush: 'post' });
+  watch(() => tabs.map(x => `${x.label} ${x.count}`).join(), updateColumns, { flush: 'post' });
 }
 </script>
 
@@ -61,6 +63,7 @@ if (fillWidth) {
         <template v-if="model.id === tab.id">
           <a :class="[C.Tabs.tabActive, C.Tabs.tab, C.fonts.fontRegular, C.type.typeRegular]">
             {{ tab.label }}
+            <span v-if="tab.count" :class="$style.count">({{ tab.count }})</span>
           </a>
           <div
             :class="[
@@ -70,7 +73,10 @@ if (fillWidth) {
             ]" />
         </template>
         <template v-else>
-          <a :class="[C.Tabs.tab, C.fonts.fontRegular, C.type.typeRegular]">{{ tab.label }}</a>
+          <a :class="[C.Tabs.tab, C.fonts.fontRegular, C.type.typeRegular]">
+            {{ tab.label }}
+            <span v-if="tab.count" :class="$style.count">({{ tab.count }})</span>
+          </a>
           <div :class="[C.Tabs.toggleIndicator]" />
         </template>
       </div>
@@ -88,5 +94,9 @@ if (fillWidth) {
   display: grid;
   text-align: center;
   white-space: nowrap;
+}
+
+.count {
+  color: #f7a600;
 }
 </style>

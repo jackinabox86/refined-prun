@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import Tabs, { type Tab } from '@src/components/Tabs.vue';
+import GovernmentDropdown from '@src/features/XIT/NOTS/GovernmentDropdown.vue';
+import NotificationActions from '@src/features/XIT/NOTS/NotificationActions.vue';
 import NotificationList from '@src/features/XIT/NOTS/NotificationList.vue';
 import NotificationTodos from '@src/features/XIT/NOTS/NotificationTodos.vue';
+import { governments } from '@src/features/XIT/NOTS/governments';
 import { getWindowView, setWindowView } from '@src/features/XIT/NOTS/window-view';
 import { alertsByCategory, getUnseenCount } from '@src/features/XIT/NOTS/visible-alerts';
 import { getNotificationTodoList } from '@src/features/XIT/TODO/notification-todos';
@@ -22,24 +25,18 @@ const categoryTabs = alertCategories.map(x => ({
   component: () => h(NotificationList, { category: x.id }),
 }));
 
+const todoCount = computed(
+  () => getNotificationTodoList()?.tasks.filter(x => x.completed !== true).length ?? 0,
+);
+
 const tabs = computed<Tab[]>(() => [
-  ...categoryTabs.map(x => ({
-    ...x,
-    label: withCount(x.label, getUnseenCount(x.id)),
-  })),
+  ...categoryTabs.map(x => ({ ...x, count: getUnseenCount(x.id) })),
   {
     id: 'TODO',
-    label: withCount(
-      'To-do',
-      getNotificationTodoList()?.tasks.filter(x => x.completed !== true).length,
-    ),
+    label: todoCount.value > 0 ? `To-Do - ${todoCount.value}` : 'To-Do',
     component: NotificationTodos,
   },
 ]);
-
-function withCount(label: string, count = 0) {
-  return count > 0 ? `${label} (${count})` : label;
-}
 
 const parameterTab = tabs.value.find(x => x.id === parameters[0]?.toUpperCase());
 const tabId = useTileState('tab', parameterTab?.id ?? tabs.value[0].id);
@@ -58,11 +55,14 @@ const activeTab = computed({
   },
 });
 
-function markActiveTabSeen() {
+// Empty in the to-do tab.
+const activeAlerts = computed(() => {
   const category = alertCategories.find(x => x.id === activeTab.value.id);
-  if (category !== undefined) {
-    void markNotificationsSeen(alertsByCategory.value?.[category.id] ?? []);
-  }
+  return (category && alertsByCategory.value?.[category.id]) ?? [];
+});
+
+function markActiveTabSeen() {
+  void markNotificationsSeen(activeAlerts.value);
 }
 
 onUnmounted(() => {
@@ -75,5 +75,40 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Tabs v-model="activeTab" :tabs="tabs" fill-width />
+  <div :class="$style.root">
+    <Tabs v-model="activeTab" :tabs="tabs" fill-width :class="$style.tabs" />
+    <div v-if="governments.length > 0 || activeAlerts.length > 0" :class="$style.footer">
+      <GovernmentDropdown v-if="governments.length > 0" />
+      <NotificationActions
+        v-if="activeAlerts.length > 0"
+        :alerts="activeAlerts"
+        :class="$style.actions" />
+    </div>
+  </div>
 </template>
+
+<style module>
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.tabs {
+  flex: 1 0 auto;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background-color: #222222;
+}
+
+.actions {
+  margin-left: auto;
+}
+</style>
