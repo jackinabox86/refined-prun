@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
-import { alertsByCategory } from '@src/features/XIT/NOTS/visible-alerts';
+import { alertsByCategory, getUnseenCount } from '@src/features/XIT/NOTS/visible-alerts';
 
 // The real module reads `location` at import time.
 vi.mock('@src/infrastructure/prun-api/data/screens', () => ({ context: { value: undefined } }));
@@ -44,5 +44,20 @@ describe('alertsByCategory', () => {
       data: { inGameAlertSettings: [{ alertType: 'COMEX_TRADE', isEnabled: false }] },
     });
     expect(alertsByCategory.value!.MARKET).toHaveLength(0);
+  });
+
+  it('counts unseen notifications, not unread ones', () => {
+    dispatch({
+      type: 'ALERTS_ALERTS',
+      data: {
+        alerts: [
+          { ...alert('a', 'COMEX_TRADE', 1), seen: true, read: false },
+          { ...alert('b', 'COMEX_TRADE', 2), seen: false, read: false },
+          { ...alert('ship', 'SHIP_FLIGHT_ENDED', 1), seen: true, read: false },
+        ],
+      },
+    });
+    expect(getUnseenCount('MARKET')).toBe(1);
+    expect(getUnseenCount('FLEET')).toBe(0);
   });
 });

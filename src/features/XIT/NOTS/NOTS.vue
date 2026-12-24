@@ -3,11 +3,12 @@ import Tabs, { type Tab } from '@src/components/Tabs.vue';
 import NotificationList from '@src/features/XIT/NOTS/NotificationList.vue';
 import NotificationTodos from '@src/features/XIT/NOTS/NotificationTodos.vue';
 import { getWindowView, setWindowView } from '@src/features/XIT/NOTS/window-view';
-import { alertsByCategory } from '@src/features/XIT/NOTS/visible-alerts';
+import { alertsByCategory, getUnseenCount } from '@src/features/XIT/NOTS/visible-alerts';
 import { getNotificationTodoList } from '@src/features/XIT/TODO/notification-todos';
 import { alertCategories } from '@src/core/alert-types';
 import { useTile } from '@src/hooks/use-tile';
 import { useXitParameters } from '@src/hooks/use-xit-parameters';
+import { markNotificationsSeen } from '@src/infrastructure/prun-ui/notification-mark-read';
 import { useTileState } from '@src/store/user-data-tiles';
 
 const tile = useTile();
@@ -24,7 +25,7 @@ const categoryTabs = alertCategories.map(x => ({
 const tabs = computed<Tab[]>(() => [
   ...categoryTabs.map(x => ({
     ...x,
-    label: withCount(x.label, alertsByCategory.value?.[x.id].filter(y => !y.read).length),
+    label: withCount(x.label, getUnseenCount(x.id)),
   })),
   {
     id: 'TODO',
@@ -49,9 +50,27 @@ if (savedView !== undefined) {
 const activeTab = computed({
   get: () => tabs.value.find(x => x.id === tabId.value) ?? tabs.value[0],
   set: x => {
+    if (x.id !== activeTab.value.id) {
+      markActiveTabSeen();
+    }
     tabId.value = x.id;
     setWindowView(tile.window, { tabId: x.id });
   },
+});
+
+function markActiveTabSeen() {
+  const category = alertCategories.find(x => x.id === activeTab.value.id);
+  if (category !== undefined) {
+    void markNotificationsSeen(alertsByCategory.value?.[category.id] ?? []);
+  }
+}
+
+onUnmounted(() => {
+  // Opening a companion remounts this panel in the same window. The player is
+  // still on the tab then.
+  if (!tile.window?.isConnected) {
+    markActiveTabSeen();
+  }
 });
 </script>
 

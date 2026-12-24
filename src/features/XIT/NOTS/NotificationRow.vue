@@ -2,7 +2,7 @@
 import fa from '@src/utils/font-awesome.module.css';
 import dayjs from 'dayjs';
 import { getAlertCommand } from '@src/core/alert-command';
-import { getAlertText } from '@src/core/alert-text';
+import { getAlertTextParts } from '@src/core/alert-text';
 import { getAlertCategory, getAlertTypeLabel, unknownAlertTypeLabel } from '@src/core/alert-types';
 import {
   getNotificationTodo,
@@ -23,13 +23,18 @@ const tile = useTile();
 const label = computed(() => getAlertTypeLabel(alert.type) ?? unknownAlertTypeLabel);
 const command = computed(() => getAlertCommand(alert));
 const time = computed(() => dayjs(alert.time.timestamp).from(timestampEachMinute.value));
+// Nearly every market notification names the same few exchanges.
+const highlightPlaces = computed(() => getAlertCategory(alert.type) !== 'MARKET');
 const isTodo = computed(() => getNotificationTodo(alert.id) !== undefined);
 
+// The unseen class has no color of its own. The game pairs it with the effect.
 const indicatorClass = computed(() => {
   if (!alert.seen) {
-    return C.AlertListItem.indicatorUnseen;
+    return [C.AlertListItem.indicatorUnseen, C.effects.shadowPulseSuccess];
   }
-  return alert.read ? C.AlertListItem.indicatorRead : C.AlertListItem.indicatorUnread;
+  return alert.read
+    ? C.AlertListItem.indicatorRead
+    : [C.AlertListItem.indicatorUnread, C.effects.shadowSecondary];
 });
 
 const row = useTemplateRef<HTMLDivElement>('row');
@@ -59,7 +64,12 @@ async function onClick(ev: MouseEvent) {
     <div :class="[C.AlertListItem.content, $style.content]">
       <div :class="$style.label" :style="{ color: label.color }">{{ label.label }}</div>
       <div :class="$style.text">
-        {{ getAlertText(alert) }}
+        <span
+          v-for="(part, i) in getAlertTextParts(alert)"
+          :key="i"
+          :class="{ [$style.place]: part.isPlace && highlightPlaces }"
+          >{{ part.text }}</span
+        >
         <span :class="C.AlertListItem.time">{{ time }}</span>
       </div>
       <div
@@ -102,6 +112,10 @@ async function onClick(ev: MouseEvent) {
 .label {
   flex: 0 0 65px;
   text-transform: uppercase;
+}
+
+.place {
+  color: #f7a600;
 }
 
 .text {

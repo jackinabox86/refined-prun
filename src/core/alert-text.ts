@@ -20,9 +20,36 @@ interface NamedEntity {
 // The game shows the same placeholder for a value it cannot resolve.
 const unknown = '--';
 
+// Private-use characters around a place name, so it can be found again after
+// the template has placed it in the sentence.
+const placeStart = '\uE000';
+const placeEnd = '\uE001';
+
+interface AlertTextPart {
+  text: string;
+  isPlace: boolean;
+}
+
+export function getAlertText(alert: PrunApi.Alert) {
+  return getAlertTextParts(alert)
+    .map(x => x.text)
+    .join('');
+}
+
+export function getAlertTextParts(alert: PrunApi.Alert): AlertTextPart[] {
+  return formatAlert(alert)
+    .split(new RegExp(`(${placeStart}.*?${placeEnd})`))
+    .filter(x => x !== '')
+    .map(x =>
+      x.startsWith(placeStart)
+        ? { text: x.slice(1, -1), isPlace: true }
+        : { text: x, isPlace: false },
+    );
+}
+
 // Builds the sentence the game's notification panel shows, from the game's own
 // localized template. Materials show as tickers.
-export function getAlertText(alert: PrunApi.Alert) {
+function formatAlert(alert: PrunApi.Alert) {
   try {
     const template = lookupLocalization(L.Alert, alert.type) as ParametrizedLocalizationLeaf<
       Record<string, string | number>
@@ -45,6 +72,7 @@ function readableType(type: string) {
 function getTemplateParameters(alert: PrunApi.Alert) {
   const number = (key: string) => getAlertData<number>(alert, key) ?? 1;
   const name = (key: string) => entityName(getAlertData<NamedEntity>(alert, key));
+  const gateway = (key: string) => placeName(name(key));
   const address = (key: string) => addressName(getAlertAddress(alert, key));
   const pair = getAlertData<{ base: PrunApi.Currency; quote: PrunApi.Currency }>(alert, 'pair');
   const shipId = getAlertData<string>(alert, 'shipId');
@@ -69,9 +97,9 @@ function getTemplateParameters(alert: PrunApi.Alert) {
     corporationName: name('corporation'),
     count: number('count'),
     destination: address('destination'),
-    destinationGateway: name('destinationGateway'),
-    exchangeName: name('exchange'),
-    gateway: name('gateway'),
+    destinationGateway: gateway('destinationGateway'),
+    exchangeName: exchangeName(getAlertData(alert, 'exchange')),
+    gateway: gateway('gateway'),
     infrastructure: name('infrastructure'),
     inviteeName: name('invitee'),
     level: number('level'),
@@ -84,8 +112,8 @@ function getTemplateParameters(alert: PrunApi.Alert) {
     ),
     naturalId: alert.naturalId,
     originAddress: addressName(originGateway && { lines: originGateway.lines.slice(0, -1) }),
-    originGateway: name('originGateway'),
-    otherGateway: name('otherGateway'),
+    originGateway: gateway('originGateway'),
+    otherGateway: gateway('otherGateway'),
     pair: pair ? `${pair.base.code}/${pair.quote.code}` : unknown,
     partner: partnerName(getAlertData(alert, 'partner')),
     planetName: address('planet'),
@@ -170,6 +198,15 @@ function routeName(shipId?: string | null, routeId?: string | null) {
   return firstText(route.name, route.naturalId);
 }
 
+function placeName(name: string) {
+  return name === unknown ? name : `${placeStart}${name}${placeEnd}`;
+}
+
+// Such as "Antares Station Commodity Exchange".
+function exchangeName(exchange?: NamedEntity | null) {
+  return entityName(exchange).replace(/^.+? Station\b/, placeName);
+}
+
 function addressName(address?: PrunApi.Address) {
   const last = address?.lines.at(-1);
   if (last === undefined) {
@@ -177,7 +214,9 @@ function addressName(address?: PrunApi.Address) {
   }
   if (last.type !== 'ORBIT' && !isPlanetLine(last) && !isStationLine(last)) {
     // A system, or a satellite such as a gateway.
-    return entityName(last.entity);
+    return placeName(entityName(last.entity));
   }
-  return getEntityNameFromAddress(address) ?? entityName(address!.lines.find(isSystemLine)?.entity);
+  return placeName(
+    getEntityNameFromAddress(address) ?? entityName(address!.lines.find(isSystemLine)?.entity),
+  );
 }

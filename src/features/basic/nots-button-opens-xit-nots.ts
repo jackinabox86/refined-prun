@@ -1,20 +1,14 @@
-import { alertsStore } from '@src/infrastructure/prun-api/data/alerts';
 import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { isNotsButtonClick } from '@src/infrastructure/prun-ui/notification-mark-read';
 import { clickElement } from '@src/util';
 
-async function onClick(ev: MouseEvent) {
+function onClick(ev: MouseEvent) {
   if (!isNotsButtonClick(ev)) {
     return;
   }
   ev.preventDefault();
   ev.stopImmediatePropagation();
-  await openXitNots();
-  // The button also marks every notification seen, which resets its counter.
-  // Closing a NOTS buffer does the same.
-  if (alertsStore.all.value?.some(x => !x.seen)) {
-    await showBuffer('NOTS', { force: true, autoClose: true });
-  }
+  void openXitNots();
 }
 
 async function openXitNots() {
@@ -29,7 +23,7 @@ async function openXitNots() {
 
 function init() {
   // On window, to run before the game and before the listeners on document.
-  window.addEventListener('click', ev => void onClick(ev), true);
+  window.addEventListener('click', onClick, true);
 }
 
 features.add(

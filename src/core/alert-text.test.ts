@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from '@formatjs/icu-messageformat-parser';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
-import { getAlertText } from '@src/core/alert-text';
+import { getAlertText, getAlertTextParts } from '@src/core/alert-text';
 import { loadPrunI18N } from '@src/infrastructure/prun-ui/i18n';
 
 const templates: Record<string, string> = {
@@ -11,6 +11,8 @@ const templates: Record<string, string> = {
   'Alert.SHIP_FLIGHT_ENDED': '{registration} arrived at {destination}.',
   'Alert.SHIP_ROUTE_EXECUTION_COMPLETED': '{ship} completed {route}.',
   'Alert.POPULATION_PROJECT_UPGRADED': '{type} at {address} is level {level}.',
+  'Alert.COMEX_ORDER_FILLED': 'Filled at {exchangeName}.',
+  'Alert.GATEWAY_LINK_ESTABLISHED': '{gateway} to {otherGateway}.',
   'Alert.RELEASE_NOTES': 'New release.',
   'Alert.USER_STEAM_REVIEW': '{missing}',
   'ConditionType.CONDITION_PAYMENT': 'payment',
@@ -56,6 +58,31 @@ describe('getAlertText', () => {
     expect(text('PRODUCTION_ORDER_FINISHED', { ...data, quantity: 20 })).toBe(
       '20 units of RAT at Katoa.',
     );
+  });
+
+  it('marks planets, stations and gateways, but not the same word elsewhere', () => {
+    const places = (type: PrunApi.AlertType, data: Record<string, unknown>) =>
+      getAlertTextParts({
+        type,
+        naturalId: 'n',
+        data: Object.entries(data).map(([key, value]) => ({ key, value })),
+      } as PrunApi.Alert).map(x => (x.isPlace ? `[${x.text}]` : x.text));
+    const station = { type: 'STATION', entity: { id: 'x', name: 'Antares Station' } };
+
+    expect(places('SHIP_FLIGHT_ENDED', { registration: 'Katoa', destination: planet })).toEqual([
+      'Katoa arrived at ',
+      '[Katoa]',
+      '.',
+    ]);
+    expect(
+      places('SHIP_FLIGHT_ENDED', { destination: { address: { lines: [station] } } }),
+    ).toContain('[Antares Station]');
+    expect(
+      places('COMEX_ORDER_FILLED', { exchange: { name: 'Antares Station Commodity Exchange' } }),
+    ).toEqual(['Filled at ', '[Antares Station]', ' Commodity Exchange.']);
+    expect(
+      places('GATEWAY_LINK_ESTABLISHED', { gateway: { name: 'North' }, otherGateway: {} }),
+    ).toEqual(['[North]', ' to --.']);
   });
 
   it('resolves contract, ship and building names from the stores', () => {
