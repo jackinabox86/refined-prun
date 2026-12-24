@@ -26,8 +26,10 @@ import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 const resupplyGroup = { type: 'Resupply' as const, useBaseInv: false };
 
 // Workforce consumes a whole day's need at once, so a base always gets at least a
-// full day of workforce supplies, even when the supply days are under 1.
-const MIN_WORKFORCE_DAYS = 1;
+// full day of workforce supplies, even when the supply days are under 1. A restock
+// top-up passes 0 instead: the base already holds that day, and its unused rest
+// goes home, so a lap only takes what the base used.
+export const MIN_WORKFORCE_DAYS = 1;
 
 export interface RouteStopInput {
   kind: 'cx' | 'base';
@@ -42,6 +44,7 @@ export function routeBaseBills(
   stops: readonly RouteStopInput[],
   days: number,
   fuel: readonly FuelLoad[],
+  minWorkforceDays = MIN_WORKFORCE_DAYS,
 ): MilkRunBase[] | undefined {
   const billed: MilkRunBase[] = [];
   for (let i = 0; i < stops.length; i++) {
@@ -58,13 +61,7 @@ export function routeBaseBills(
     const bill =
       stop.supply !== undefined
         ? { ...stop.supply }
-        : computeResupplyBill(
-            resupplyGroup,
-            stop.id,
-            days,
-            stop.materialFilter,
-            MIN_WORKFORCE_DAYS,
-          );
+        : computeResupplyBill(resupplyGroup, stop.id, days, stop.materialFilter, minWorkforceDays);
     if (bill === undefined) {
       return undefined;
     }
@@ -122,6 +119,7 @@ export function planOriginSegments(
   fuel: readonly FuelLoad[],
   cargo: PrunApi.Store,
   loop: boolean | undefined,
+  minWorkforceDays = MIN_WORKFORCE_DAYS,
 ): OriginSegmentPlan[] | undefined {
   const segments = routeSegments(stops);
   const groups = segments.length > 0 ? segments : [stops];
@@ -133,7 +131,7 @@ export function planOriginSegments(
     // A later origin visit reloads for the stops after it. It is not a second delivery.
     const billStops = i === 0 ? segment : segment.slice(1);
     const billFuel = i === 0 ? slice : slice.slice(1);
-    const bases = routeBaseBills(billStops, days, billFuel);
+    const bases = routeBaseBills(billStops, days, billFuel, minWorkforceDays);
     if (bases === undefined) {
       return undefined;
     }

@@ -17,9 +17,6 @@ import { fixed0, fixed02, percent0 } from '@src/utils/format';
 // Whatever a departure's parts do not explain is shown as its own part, so the
 // lines under a material always add up to the billed amount.
 
-// Same floor as routeBaseBills: workforce eats a whole day's need at once.
-const MIN_WORKFORCE_DAYS = 1;
-
 export interface RestockPart {
   label: string;
   // How the amount was reached.
@@ -72,17 +69,17 @@ function baseName(naturalId: string) {
   return getEntityNameFromAddress(site?.address) ?? naturalId;
 }
 
-function useDetail(site: PrunApi.Site, ticker: string, days: number) {
+function useDetail(site: PrunApi.Site, ticker: string, days: number, minWorkforceDays: number) {
   const burn = getPlanetBurn(site.siteId)?.burn[ticker];
   if (burn === undefined) {
     return `${fixed02(days)} days of use`;
   }
   let text = `${fixed02(days)} days × ${fixed02(-burn.dailyAmount)} a day`;
-  const floorDays = Math.max(0, MIN_WORKFORCE_DAYS - days);
+  const floorDays = Math.max(0, minWorkforceDays - days);
   if (floorDays > 0 && burn.workforce > 0) {
     text +=
       ` + ${fixed02(floorDays)} days × ${fixed02(burn.workforce)} workforce use, ` +
-      'as workforce always gets a full day';
+      'as a full load always covers a full day of workforce use';
   }
   return `${text} + 1 spare, rounded up`;
 }
@@ -113,7 +110,7 @@ function explainDraw(route: UserData.ShippingRoute, draw: RestockDraw) {
             detail:
               stop?.supply !== undefined
                 ? 'Set delivery in the route config'
-                : useDetail(base.site, ticker, base.days),
+                : useDetail(base.site, ticker, base.days, lap.minWorkforceDays),
             amount: amount - fuel,
           });
           addPart(parts, ticker, {

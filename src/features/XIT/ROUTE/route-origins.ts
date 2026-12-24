@@ -1,5 +1,9 @@
 import { addMaterials } from '@src/features/XIT/ACT/material-groups/resupply/milk-run';
-import { departureBill, planOriginSegments } from '@src/features/XIT/ROUTE/route-load';
+import {
+  departureBill,
+  MIN_WORKFORCE_DAYS,
+  planOriginSegments,
+} from '@src/features/XIT/ROUTE/route-load';
 import {
   fuelCargoLoads,
   legPayloads,
@@ -204,6 +208,8 @@ export function routeLegPayloads(route: UserData.ShippingRoute) {
   );
 }
 
+// `supplyDays` plans a top-up over that many days, without the full-day workforce
+// minimum. Without it, the lap carries the route's full load.
 export function planLap(route: UserData.ShippingRoute, supplyDays?: number) {
   const hold = cargoForRouteShip(route);
   if (hold === undefined) {
@@ -214,11 +220,12 @@ export function planLap(route: UserData.ShippingRoute, supplyDays?: number) {
   const origins = originVisitIndexes(route.stops);
   const tanks = planSegmentTanks(caps.stl, caps.ftl, route.legs ?? [], origins);
   const fuel = fuelCargoLoads(tanks.stl, tanks.ftl, origins.length > 0 ? origins : [0]);
-  const segments = planOriginSegments(route.stops, days, fuel, hold, route.loop);
+  const minWorkforceDays = supplyDays === undefined ? MIN_WORKFORCE_DAYS : 0;
+  const segments = planOriginSegments(route.stops, days, fuel, hold, route.loop, minWorkforceDays);
   if (segments === undefined || segments.length === 0) {
     return undefined;
   }
-  return { caps, tanks, fuel, segments };
+  return { caps, tanks, fuel, segments, minWorkforceDays };
 }
 
 // What a later origin visit (ordinal >= 1) takes out of the origin stockpile:

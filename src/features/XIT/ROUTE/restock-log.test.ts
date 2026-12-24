@@ -260,6 +260,14 @@ const scenarios: [string, () => void][] = [
     },
   ],
   [
+    'laps shorter than a day',
+    () => {
+      const legs = [1, 2, 3].map(() => ({ ok: true, seconds: 4 * HOUR, stl: 10, ftl: 10 }));
+      userData.routes = [route('quick', [cx(), base('OT-1a'), base('OT-1b')], { legs })];
+      dispatch({ type: 'SHIP_ROUTES_EXECUTION', data: execution('S1', ['ANT', ...loop]) });
+    },
+  ],
+  [
     'a fractional set delivery next to another route',
     () =>
       (userData.routes = [
@@ -312,6 +320,22 @@ describe('restock log', () => {
     expect(second!.times.length).toBeGreaterThan(1);
     expect(rest).toEqual([]);
     expect(describeDepartures(second!)).toContain('Replaces 1.49 days of use');
+  });
+
+  it('bills a repeat departure for the lap alone, and a full load for a full day', () => {
+    // A 10-hour lap at the 85% leg factor. Each base eats 7.3 RAT a day.
+    const seconds = (10 * HOUR) / 3 / 0.85;
+    const legs = [1, 2, 3].map(() => ({ ok: true, seconds, stl: 10, ftl: 10 }));
+    userData.routes = [route('short', [cx(), base('OT-1a'), base('OT-1b')], { legs, days: 0.5 })];
+    dispatch({ type: 'SHIP_ROUTES_EXECUTION', data: execution('S1', ['ANT', ...loop]) });
+    const { log } = takeRestockSnapshot(NOW).origins[0]!;
+    const [first, second] = log.find(x => x.ticker === 'RAT')!.runs[0]!.departures;
+    // Each base gets ceil(7.3 + 1), although the supply days are only 0.5.
+    expect(first!.each).toBe(18);
+    expect(first!.parts[0]!.detail).toContain('a full day of workforce use');
+    // Each base gets ceil(7.3 * 10 / 24 + 1).
+    expect(second!.each).toBe(10);
+    expect(second!.parts[0]!.detail).not.toContain('full day');
   });
 
   it('lists a one-way route as not on the bill', () => {
