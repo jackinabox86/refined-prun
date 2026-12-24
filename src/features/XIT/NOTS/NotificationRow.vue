@@ -2,7 +2,7 @@
 import fa from '@src/utils/font-awesome.module.css';
 import dayjs from 'dayjs';
 import { getAlertCommand } from '@src/core/alert-command';
-import { getAlertText } from '@src/core/alert-text';
+import { getAlertTextParts } from '@src/core/alert-text';
 import { getAlertCategory, getAlertTypeLabel, unknownAlertTypeLabel } from '@src/core/alert-types';
 import {
   getNotificationTodo,
@@ -62,7 +62,12 @@ async function onClick(ev: MouseEvent) {
     <div :class="[C.AlertListItem.content, $style.content]">
       <div :class="$style.label" :style="{ color: label.color }">{{ label.label }}</div>
       <div :class="$style.text">
-        {{ getAlertText(alert) }}
+        <span
+          v-for="(part, i) in getAlertTextParts(alert)"
+          :key="i"
+          :class="{ [$style.planet]: part.isPlanet }"
+          >{{ part.text }}</span
+        >
         <span :class="C.AlertListItem.time">{{ time }}</span>
       </div>
       <div
@@ -105,6 +110,10 @@ async function onClick(ev: MouseEvent) {
 .label {
   flex: 0 0 65px;
   text-transform: uppercase;
+}
+
+.planet {
+  color: #f7a600;
 }
 
 .text {

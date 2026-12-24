@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from '@formatjs/icu-messageformat-parser';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
-import { getAlertText } from '@src/core/alert-text';
+import { getAlertText, getAlertTextParts } from '@src/core/alert-text';
 import { loadPrunI18N } from '@src/infrastructure/prun-ui/i18n';
 
 const templates: Record<string, string> = {
@@ -56,6 +56,27 @@ describe('getAlertText', () => {
     expect(text('PRODUCTION_ORDER_FINISHED', { ...data, quantity: 20 })).toBe(
       '20 units of RAT at Katoa.',
     );
+  });
+
+  it('marks a planet name, but not the same word elsewhere or a station', () => {
+    const parts = (destination: unknown) =>
+      getAlertTextParts({
+        type: 'SHIP_FLIGHT_ENDED',
+        naturalId: 'n',
+        data: [
+          { key: 'registration', value: 'Katoa' },
+          { key: 'destination', value: destination },
+        ],
+      } as PrunApi.Alert);
+    expect(parts(planet)).toEqual([
+      { text: 'Katoa arrived at ', isPlanet: false },
+      { text: 'Katoa', isPlanet: true },
+      { text: '.', isPlanet: false },
+    ]);
+    const station = { type: 'STATION', entity: { id: 'x', naturalId: 'ANT', name: 'Antares' } };
+    expect(parts({ address: { lines: [planet.address.lines[0], station] } })).toEqual([
+      { text: 'Katoa arrived at Antares.', isPlanet: false },
+    ]);
   });
 
   it('resolves contract, ship and building names from the stores', () => {

@@ -20,9 +20,36 @@ interface NamedEntity {
 // The game shows the same placeholder for a value it cannot resolve.
 const unknown = '--';
 
+// Private-use characters around a planet name, so it can be found again after
+// the template has placed it in the sentence.
+const planetStart = '\uE000';
+const planetEnd = '\uE001';
+
+interface AlertTextPart {
+  text: string;
+  isPlanet: boolean;
+}
+
+export function getAlertText(alert: PrunApi.Alert) {
+  return getAlertTextParts(alert)
+    .map(x => x.text)
+    .join('');
+}
+
+export function getAlertTextParts(alert: PrunApi.Alert): AlertTextPart[] {
+  return formatAlert(alert)
+    .split(new RegExp(`(${planetStart}.*?${planetEnd})`))
+    .filter(x => x !== '')
+    .map(x =>
+      x.startsWith(planetStart)
+        ? { text: x.slice(1, -1), isPlanet: true }
+        : { text: x, isPlanet: false },
+    );
+}
+
 // Builds the sentence the game's notification panel shows, from the game's own
 // localized template. Materials show as tickers.
-export function getAlertText(alert: PrunApi.Alert) {
+function formatAlert(alert: PrunApi.Alert) {
   try {
     const template = lookupLocalization(L.Alert, alert.type) as ParametrizedLocalizationLeaf<
       Record<string, string | number>
@@ -179,5 +206,7 @@ function addressName(address?: PrunApi.Address) {
     // A system, or a satellite such as a gateway.
     return entityName(last.entity);
   }
-  return getEntityNameFromAddress(address) ?? entityName(address!.lines.find(isSystemLine)?.entity);
+  const name =
+    getEntityNameFromAddress(address) ?? entityName(address!.lines.find(isSystemLine)?.entity);
+  return address!.lines.some(isPlanetLine) ? `${planetStart}${name}${planetEnd}` : name;
 }
