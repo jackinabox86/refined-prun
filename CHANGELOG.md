@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Added
+
+- `XIT NOTS`: Notifications in tabs: Contracts, Market, Bases, Fleet, and World, each with its unseen count. Click one to open its buffer beside XIT NOTS, or shift-click to open it in its own window. Leaving a tab marks it seen in the game's NOTS too, and each tab has its own mark all as read and mark all as seen buttons.
+- `XIT NOTS` / `XIT TODO`: The checkbox on a notification adds it to the To-do tab, with a link to the buffer it opens. The same list is `XIT TODO NOTS`.
+- `nots-button-opens-xit-nots`: The NOTS button in the header opens XIT NOTS instead. Off by default.
+- `XIT RESTOCKLOG`: Shows why each material and amount is on the route restock bill, by route, ship, and departure. Open it with WHY THESE AMOUNTS? in the restock window, or RESTOCK LOG in XIT SET ROUTE.
+- `XIT ROUTECONFIG`: BASE ONLY makes planned loads and unloads at a base use the base only, not the planet's warehouse. It is on by default, including for routes you already have, and applies the next time you run SET ROUTE. Turn it off to use both.
+- `XIT ROUTECONFIG`: ADVANCED steps can name the store: add `from base` or `from warehouse` to a load, `into base` or `into warehouse` to an unload.
+- Refined PrUn now runs in a government context, with a limited set of features: notification counts and labels, item icons, styling, and chat images. XIT commands and anything that needs your company's data stay off there.
+- `XIT PRUN`: Refined PrUn also runs in the game inside the tile. The tile opens in your company context and can be switched separately from the page.
+- `government-context-notification-count`: Each government in the context dropdown shows its unseen notification count.
+
+### Changed
+
+- `browser-tab-name`: The browser tab title includes your company name, or starts with `GOV` and the government's name in a government context.
+- `shpi-sfc-companion-buffer`: The SFC companion opens at SHPI's height and grows only when the ETA row would be hidden. Picking a destination no longer widens the window.
+- `XIT WHATSNEW`: Easier to read, with bulleted entries, bold feature names, and orange headings.
+
 ## 1.1.14
 
 ### Added
