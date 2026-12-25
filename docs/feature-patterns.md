@@ -214,6 +214,15 @@ chained steps (e.g. `OPEN_SFC`) could execute. Resolve such an `entry` once as a
 non-reactive snapshot at setup instead of a live `computed`, so a step's own side effect
 can't unmount the component that's running it.
 
+**`XIT AGENT ALL` chains runs without weakening the click gate.** `ExecuteAll.vue` mounts one
+`ExecuteStoredPackage` per ready act, keyed by message id, and moves on when a run completes.
+Every step still waits for its own ACT click. Three rules keep that safe: base burn for the
+whole queue is requested on the opening click, never on a later transition; a run starts by
+itself only once its base burn has loaded, because without burn every base item, supplies
+included, is offered as a load; and a run that reports `keepBufferOpen` (a skipped SFC)
+waits for NEXT ACT, because the next act reuses the companion pane and would discard the
+staged flight.
+
 **Automated posts to the agent channel must stay hidden.** `agent-channel.ts` exposes
 both a hidden path (`postAgentMessage` — `showBuffer` with `autoClose`) and a visible one
 (`openAgentChannel`/`openAgentChannelWithDraft`). Use the hidden path for anything an ACT
