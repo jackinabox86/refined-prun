@@ -45,8 +45,11 @@ const unseenCount = computed(() => sumBy(governments.value, x => x.unseenCount))
   cursor: default;
 }
 
+/* The game's text font has no bold, so this uses the font of its buttons. */
 .unseen {
+  font-family: Arial, sans-serif;
   font-weight: bold;
+  color: #ddd;
 }
 
 .menu {
