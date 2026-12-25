@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { governments } from '@src/features/XIT/NOTS/governments';
 import { switchContext } from '@src/infrastructure/prun-ui/context-names';
+
+const unseenCount = computed(() => sumBy(governments.value, x => x.unseenCount));
 </script>
 
 <template>
   <div :class="[C.fonts.fontRegular, C.type.typeRegular, $style.dropdown]">
-    <div :class="$style.title">Governments</div>
+    <div :class="[$style.title, { [$style.unseen]: unseenCount > 0 }]">
+      Governments
+      <span v-if="unseenCount > 0" :class="$style.count">({{ unseenCount }})</span>
+    </div>
     <!-- The link lets a middle click or Ctrl+click open the context in a new browser tab. -->
     <div :class="$style.menu">
       <a
@@ -38,6 +43,10 @@ import { switchContext } from '@src/infrastructure/prun-ui/context-names';
   padding: 0 10px;
   line-height: 24px;
   cursor: default;
+}
+
+.unseen {
+  font-weight: bold;
 }
 
 .menu {
