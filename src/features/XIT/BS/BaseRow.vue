@@ -163,6 +163,11 @@ const cmdsExpanded = ref(false);
 function onCmdsClick() {
   cmdsExpanded.value = !cmdsExpanded.value;
 }
+
+function onCmdsButtonClick(command: string) {
+  cmdsExpanded.value = false;
+  showBuffer(command);
+}
 </script>
 
 <template>
@@ -180,12 +185,14 @@ function onCmdsClick() {
       @click="onCmdsClick">
       <PrunButton dark inline>CMDS&#x25B6;</PrunButton>
       <div :class="$style.expandedButtons" @click.stop>
-        <PrunButton dark inline @click="showBuffer(`BBL ${siteId}`)">BUILDINGS</PrunButton>
-        <PrunButton dark inline @click="showBuffer(`BBC ${naturalId}`)">CONSTRUCT</PrunButton>
-        <PrunButton dark inline @click="showBuffer(`WF ${siteId}`)">WORKFORCE</PrunButton>
-        <PrunButton dark inline @click="showBuffer(`EXP ${siteId}`)">EXPERTS</PrunButton>
-        <PrunButton dark inline @click="showBuffer(`BRA ${naturalId}`)">BRA</PrunButton>
-        <PrunButton dark inline @click="showBuffer('HQ')">HQ</PrunButton>
+        <PrunButton dark inline @click="onCmdsButtonClick(`BBL ${siteId}`)">BUILDINGS</PrunButton>
+        <PrunButton dark inline @click="onCmdsButtonClick(`BBC ${naturalId}`)"
+          >CONSTRUCT</PrunButton
+        >
+        <PrunButton dark inline @click="onCmdsButtonClick(`WF ${siteId}`)">WORKFORCE</PrunButton>
+        <PrunButton dark inline @click="onCmdsButtonClick(`EXP ${siteId}`)">EXPERTS</PrunButton>
+        <PrunButton dark inline @click="onCmdsButtonClick(`BRA ${naturalId}`)">BRA</PrunButton>
+        <PrunButton dark inline @click="onCmdsButtonClick('HQ')">HQ</PrunButton>
       </div>
     </td>
     <td v-if="showBurn" :class="$style.statusCell">
