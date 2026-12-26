@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.15
+
 ### Added
 
 - `XIT NOTS`: Notifications in tabs: Contracts, Market, Bases, Fleet, and World, each with its unseen count. Click one to open its buffer beside XIT NOTS, or shift-click to open it in its own window. Leaving a tab marks it seen in the game's NOTS too, and each tab has its own mark all as read and mark all as seen buttons.
