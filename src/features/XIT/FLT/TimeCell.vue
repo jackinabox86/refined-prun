@@ -13,6 +13,7 @@ import {
 } from '@src/infrastructure/prun-api/data/addresses';
 import { resolveFltButtonColor } from './button-colors';
 import { getFltRouteIndicatorColor, getFltRouteLabel } from './route-indicator';
+import { fltRouteCommand } from './ship-commands';
 
 const props = defineProps<{
   shipId: string;
@@ -55,7 +56,8 @@ const unloadBtnColor = computed(() => resolveFltButtonColor(isAtCx.value, hasIte
             :class="$style.routeDot"
             :style="{ backgroundColor: routeIndicatorColor }"
             :data-tooltip="routeLabel"
-            data-tooltip-position="top" />
+            data-tooltip-position="top"
+            @click.stop="showBuffer(fltRouteCommand(ship!.registration))" />
           <span style="color: #99d5ff">{{ timeData.relative }}</span>
         </div>
         <span style="color: #888">({{ timeData.absolute }})</span>
@@ -68,7 +70,8 @@ const unloadBtnColor = computed(() => resolveFltButtonColor(isAtCx.value, hasIte
           :class="$style.routeDot"
           :style="{ backgroundColor: routeIndicatorColor }"
           :data-tooltip="routeLabel"
-          data-tooltip-position="top" />
+          data-tooltip-position="top"
+          @click.stop="showBuffer(fltRouteCommand(ship!.registration))" />
         <span
           :class="$style.actionBtn"
           :style="{ paddingRight: '5px', backgroundColor: unloadBtnColor }"
@@ -112,6 +115,7 @@ const unloadBtnColor = computed(() => resolveFltButtonColor(isAtCx.value, hasIte
   width: 0.7em;
   height: 0.7em;
   border-radius: 50%;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
