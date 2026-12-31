@@ -40,7 +40,7 @@ export async function pollUntil<T>(
 const isText = (text: string | undefined) => (x: Element) =>
   text !== undefined && x.textContent?.trim().toLowerCase() === text.trim().toLowerCase();
 
-function findButton(anchor: Element, text: string | undefined) {
+export function findButton(anchor: Element, text: string | undefined) {
   return _$$(anchor, C.Button.btn).find(isText(text));
 }
 

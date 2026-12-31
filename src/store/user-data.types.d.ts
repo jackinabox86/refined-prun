@@ -62,7 +62,7 @@ declare namespace UserData {
     };
   }
 
-  type MaterialGroupType = 'Manual' | 'Resupply' | 'Repair' | 'Paste';
+  type MaterialGroupType = 'Manual' | 'Resupply' | 'Repair' | 'Ship Repair' | 'Paste';
 
   interface MaterialGroupData {
     type: MaterialGroupType;
@@ -81,6 +81,7 @@ declare namespace UserData {
     | 'CX Buy'
     | 'MTRA'
     | 'Refuel'
+    | 'Ship Repair'
     | 'CONT Ship'
     | 'CONT Trade'
     | 'GovBurn Data'

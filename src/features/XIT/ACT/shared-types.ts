@@ -34,6 +34,8 @@ export interface ActionStepGenerateContext<TConfig>
   getMaterialGroup: (name: string | undefined) => Promise<Record<string, number> | undefined>;
   getMaterialGroupPrices: (name: string | undefined) => Record<string, number> | undefined;
   getMaterialGroupPlanet: (name: string | undefined) => string | undefined;
+  // What the player configured for a group, for actions that need more than its bill.
+  getMaterialGroupConfig: (name: string | undefined) => unknown;
   emitStep: (step: ActionStep) => void;
   state: {
     WAR: {
