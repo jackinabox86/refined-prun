@@ -1,29 +1,40 @@
 import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
 import { storagesStore } from '@src/infrastructure/prun-api/data/storage';
+import { warehousesStore } from '@src/infrastructure/prun-api/data/warehouses';
 import { getEntityNaturalIdFromAddress } from '@src/infrastructure/prun-api/data/addresses';
 import { atSameLocation } from '@src/features/XIT/ACT/actions/utils';
 
-export const shipRepairStation = 'ANT';
-export const shipRepairExchange = 'AI1';
+export const shipRepairExchanges = [
+  { station: 'ANT', exchange: 'AI1' },
+  { station: 'BEN', exchange: 'CI1' },
+  { station: 'MOR', exchange: 'NC1' },
+  { station: 'HRT', exchange: 'IC1' },
+  { station: 'HUB', exchange: 'NC2' },
+  { station: 'ARC', exchange: 'CI2' },
+];
 
 // The stores the game looks in for repair materials.
 const repairStoreTypes = ['STORE', 'SHIP_STORE', 'WAREHOUSE_STORE'];
 
 // An undamaged ship still lists repair materials (a fixed MFK and FLP charge),
 // so the condition decides whether there is anything to repair.
-export function getRepairableShips() {
+export function getRepairableShips(station: string | undefined) {
+  // A repair cannot use what is bought at an exchange where the player has no warehouse.
+  if (warehousesStore.getByEntityNaturalId(station) === undefined) {
+    return [];
+  }
   return (shipsStore.all.value ?? [])
     .filter(
       x =>
         x.flightId === null &&
         x.condition < 1 &&
-        getEntityNaturalIdFromAddress(x.address) === shipRepairStation,
+        getEntityNaturalIdFromAddress(x.address) === station,
     )
     .sort((a, b) => a.condition - b.condition);
 }
 
-export function getSelectedShips(ids: string[] | undefined) {
-  return getRepairableShips().filter(x => ids?.includes(x.id));
+export function getSelectedShips(station: string | undefined, ids: string[] | undefined) {
+  return getRepairableShips(station).filter(x => ids?.includes(x.id));
 }
 
 export function computeShipRepairBill(ships: PrunApi.Ship[]) {

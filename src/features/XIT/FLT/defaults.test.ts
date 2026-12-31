@@ -7,6 +7,8 @@ import {
   DEFAULT_SORT_DIRECTION_BY_KEY,
   FLT_FUEL_HEADER_LABEL,
   FLT_REFUEL_BUFFER_COMMAND,
+  FLT_REPAIR_HEADER_LABEL,
+  FLT_SHIP_REPAIR_BUFFER_COMMAND,
   showFuelColumn,
 } from './defaults';
 
@@ -15,7 +17,7 @@ vi.mock('@src/infrastructure/prun-ui/buffers', () => ({
 }));
 
 import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
-import { openRefuelAllExchanges } from './refuel';
+import { openRefuelAllExchanges, openShipRepairs } from './header-actions';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -57,17 +59,17 @@ describe('XIT FLT fuel header', () => {
     expect(showFuelColumn(false)).toBe(false);
 
     const flt = productSource('FLT.vue');
-    const header = productSource('FuelHeaderButton.vue');
+    const header = productSource('HeaderActionButton.vue');
 
     expect(flt).toContain('return showFuelColumn(showColFuel.value)');
     expect(flt).toContain('v-else-if="col === \'fuel\'"');
     expect(flt.match(/v-else-if="col === 'fuel'"/g)?.length).toBe(2);
-    expect(flt).toContain('@refuel="openRefuelAllExchanges"');
+    expect(flt).toContain(':label="FLT_FUEL_HEADER_LABEL" @action="openRefuelAllExchanges"');
     expect(flt).not.toMatch(/>\s*REFUEL\s*</);
     expect(flt).toMatch(/colProblems[\s\S]*?>\s*Problems\s*</);
 
     expect(FLT_FUEL_HEADER_LABEL).toBe('Fuel');
-    expect(header).toContain('{{ FLT_FUEL_HEADER_LABEL }}');
+    expect(header).toContain('{{ label }}');
     expect(header).toMatch(/<PrunButton[^>]*dark[^>]*inline/);
     expect(header).toContain('font-size: inherit');
     expect(header).toContain('text-transform: none');
@@ -76,8 +78,22 @@ describe('XIT FLT fuel header', () => {
     expect(header).not.toContain('background: none');
     expect(header).not.toContain('C.type.typeRegular');
     expect(header).not.toContain('font-size: 12px');
-    expect(header).toMatch(/<PrunButton[^>]*@click\.stop="emit\('refuel'\)"/);
+    expect(header).toMatch(/<PrunButton[^>]*@click\.stop="emit\('action'\)"/);
     expect(header).not.toMatch(/>\s*REFUEL\s*</);
+  });
+});
+
+describe('XIT FLT repair header', () => {
+  it('opens XIT SHIPREPAIRACT through the action FLT wires', () => {
+    expect(FLT_SHIP_REPAIR_BUFFER_COMMAND).toBe('XIT SHIPREPAIRACT');
+    vi.mocked(showBuffer).mockClear();
+    openShipRepairs();
+    expect(showBuffer).toHaveBeenCalledWith('XIT SHIPREPAIRACT');
+
+    expect(FLT_REPAIR_HEADER_LABEL).toBe('Repair');
+    expect(productSource('FLT.vue')).toContain(
+      ':label="FLT_REPAIR_HEADER_LABEL" @action="openShipRepairs"',
+    );
   });
 });
 

@@ -9,9 +9,9 @@ act.addAction({
   shortDescription: 'Repair the ships of a Ship Repair material group',
   description: action => (action.group ? `Repair the ships of group [${action.group}]` : '--'),
   editComponent: Edit,
-  generateSteps: async ({ data, getMaterialGroupConfig, emitStep }) => {
+  generateSteps: async ({ data, getMaterialGroupConfig, getMaterialGroupPlanet, emitStep }) => {
     const config = getMaterialGroupConfig(data.group) as Config | undefined;
-    for (const ship of getSelectedShips(config?.ships)) {
+    for (const ship of getSelectedShips(getMaterialGroupPlanet(data.group), config?.ships)) {
       emitStep(SHP_REPAIR({ shipId: ship.id }));
     }
   },

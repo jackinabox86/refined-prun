@@ -4,24 +4,19 @@ import Configure from '@src/features/XIT/ACT/material-groups/ship-repair/Configu
 import { Config } from '@src/features/XIT/ACT/material-groups/ship-repair/config';
 import {
   computeShipRepairBill,
+  getRepairableShips,
   getSelectedShips,
-  shipRepairStation,
 } from '@src/features/XIT/ACT/material-groups/ship-repair/bill';
 
 act.addMaterialGroup<Config>({
   type: 'Ship Repair',
-  shortDescription: `Calculate repair materials for ships docked at ${shipRepairStation}`,
-  description: () => `Repair ships docked at ${shipRepairStation}`,
+  shortDescription: 'Calculate repair materials for ships docked at an exchange',
+  description: data => (data.planet ? `Repair ships docked at ${data.planet}` : '--'),
   editComponent: Edit,
   configureComponent: Configure,
-  needsConfigure: () => true,
-  isValidConfig: (_, config) => getSelectedShips(config.ships).length > 0,
-  generateMaterialBill: async ({ config, log }) => {
-    const ships = getSelectedShips(config.ships);
-    if (ships.length === 0) {
-      log.error(`None of the selected ships need repairs at ${shipRepairStation}`);
-      return undefined;
-    }
-    return computeShipRepairBill(ships);
-  },
+  // There is no isValidConfig on the ship picks: the run repairs those ships, so a check on
+  // them would turn invalid mid-run and bring the configuration back over the log.
+  needsConfigure: data => getRepairableShips(data.planet).length > 0,
+  generateMaterialBill: async ({ data, config }) =>
+    computeShipRepairBill(getSelectedShips(data.planet, config.ships)),
 });

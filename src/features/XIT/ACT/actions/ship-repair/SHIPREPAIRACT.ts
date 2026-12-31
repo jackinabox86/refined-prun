@@ -6,7 +6,7 @@ import ShipRepairActWindow from '@src/features/XIT/ACT/actions/ship-repair/ShipR
 
 xit.add({
   command: 'SHIPREPAIRACT',
-  name: 'SHIP REPAIR - ANT',
-  description: 'Buys the missing materials on AI1 and repairs your ships docked at ANT.',
+  name: 'REPAIR SHIPS AT EXCHANGES',
+  description: 'Buys missing materials and repairs the ships you pick at any exchange.',
   component: () => ShipRepairActWindow,
 });

@@ -253,12 +253,18 @@ The reverse also holds: a step parked in `await waitAct()` when the machine move
 SKIP, or a self-skip from a reactive watcher) never resumes, and everything after that await
 — listener cleanup included — is dropped. Do teardown before the skip, not after the await.
 
-### Ship Repairs at ANT
+### Ship Repairs at Exchanges
 
-`XIT SHIPREPAIRACT` buys on AI1 what the ANT warehouse lacks and then runs one `SHP_REPAIR` step
-per ship. The `Ship Repair` group holds the player's ship picks. The `Ship Repair` action reads
-them through `getMaterialGroupConfig`, so the bill and the repair steps always cover the same
-ships. A step skips its ship, with a warning, when no single store at ANT holds the whole repair.
+`XIT SHIPREPAIRACT` (also the Repair column header in XIT FLT) lists the damaged ships at every
+exchange where the player has a warehouse. Nothing is ticked at first. Each exchange has its own
+`Ship Repair` group, a `CX Buy` on that exchange, and a `Ship Repair` action that emits one
+`SHP_REPAIR` step per ship. The action reads the player's picks through `getMaterialGroupConfig`,
+so the bill and the repair steps cover the same ships. A step skips its ship, with a warning, when
+no single store there holds the whole repair.
+
+A group must not base `isValidConfig` on data the run changes. `ExecuteActionPackage` shows the
+configuration again as soon as the config is invalid, even mid-run, and a repaired ship is no
+longer a valid pick.
 
 ### CX Stock Held for Routes
 

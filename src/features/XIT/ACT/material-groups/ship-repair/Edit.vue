@@ -1,17 +1,26 @@
 <script setup lang="ts">
-import Passive from '@src/components/forms/Passive.vue';
+import Active from '@src/components/forms/Active.vue';
+import SelectInput from '@src/components/forms/SelectInput.vue';
+import { shipRepairExchanges } from '@src/features/XIT/ACT/material-groups/ship-repair/bill';
 
-defineProps<{ group: UserData.MaterialGroupData }>();
+const { group } = defineProps<{ group: UserData.MaterialGroupData }>();
+
+const stations = shipRepairExchanges.map(x => x.station);
+const station = ref(group.planet ?? stations[0]);
 
 function validate() {
   return true;
 }
 
-function save() {}
+function save() {
+  group.planet = station.value;
+}
 
 defineExpose({ validate, save });
 </script>
 
 <template>
-  <Passive label="Ships">Picked on execution</Passive>
+  <Active label="Exchange" tooltip="The ships docked there are picked on execution.">
+    <SelectInput v-model="station" :options="stations" />
+  </Active>
 </template>
