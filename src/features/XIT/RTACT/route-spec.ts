@@ -54,6 +54,14 @@ export interface RefuelStep {
   max: RefuelLimit;
 }
 
+// The game's Unload fuel step. Its All carried mode empties the tank.
+export interface UnloadFuelStep {
+  kind: 'unload-fuel';
+  tank: 'STL' | 'FTL';
+  min: UnloadLimit;
+  max: UnloadLimit;
+}
+
 // The game's Load shipment and Unload shipment steps. They have no editor: the game adds
 // them filled in, for every contract shipment bound for a later waypoint / for this one.
 export interface ShipmentStep {
@@ -69,9 +77,10 @@ export interface UnloadAllStep {
 }
 
 // Steps the game opens an editor for after they are added.
-export type EditableStep = LoadStep | UnloadStep | WaitStep | RefuelStep;
+export type EditableStep = LoadStep | UnloadStep | WaitStep | RefuelStep | UnloadFuelStep;
 
-export type RouteStep = EditableStep | ShipmentStep | UnloadAllStep;
+// The id is the game's own, on a step that already exists in the game route.
+export type RouteStep = (EditableStep | ShipmentStep | UnloadAllStep) & { id?: string };
 
 export function isShipmentStep(step: RouteStep): step is ShipmentStep {
   return step.kind === 'load-shipment' || step.kind === 'unload-shipment';
@@ -89,6 +98,10 @@ export interface RouteStop {
   fuelUsage?: number;
   reactorUsage?: number;
   gateway?: boolean;
+  // The game's Route preferences value, such as LEAST_JUMPS.
+  ftlPreference?: string;
+  // The game's waypoint id, on a stop that already exists in the game route.
+  id?: string;
 }
 
 export interface RouteSpec {
@@ -151,19 +164,10 @@ export function stepCommandLabel(step: RouteStep): string {
       return 'Unload shipment';
     case 'unload-all':
       return 'Unload all';
+    case 'unload-fuel':
+      return 'Unload fuel';
   }
 }
-
-// The text the game shows on a shipment step's row once it is added.
-export function shipmentRowText(step: ShipmentStep): string {
-  return step.kind === 'load-shipment'
-    ? 'All shipments bound for a later waypoint'
-    : 'All shipments bound for this waypoint';
-}
-
-// The description the game shows on an Unload all step's row once it is added. The click
-// opens no editor, so this is the only signal that the step landed.
-export const UNLOAD_ALL_ROW_TEXT = 'All materials in the cargo hold';
 
 // Plain-text step for the RTEXEC preview and log: "Load 120 RAT", "Unload all DW carried".
 export function stepSummary(step: RouteStep): string {
@@ -182,6 +186,8 @@ export function stepSummary(step: RouteStep): string {
       return 'Unload shipments';
     case 'unload-all':
       return `Unload all carried${targetText(step)}`;
+    case 'unload-fuel':
+      return `Unload ${step.tank} fuel, ${rangeText(step.min, step.max, step.tank === 'STL' ? 'SF' : 'FF')}`;
   }
 }
 
@@ -280,6 +286,8 @@ export function editorTitle(step: EditableStep | UnloadAllStep): string {
   switch (step.kind) {
     case 'unload-all':
       return 'Edit unload all step';
+    case 'unload-fuel':
+      return 'Edit unload fuel step';
     case 'load':
       return 'Edit load step';
     case 'unload':
@@ -562,8 +570,9 @@ export function parseRoutePayload(text: string): ParseResult {
     }
     stops.push(parsed.stop);
   }
-  if (stops.length < 2) {
-    return { ok: false, error: 'Need at least 2 stops' };
+  // An edited game route can be left with one stop. ROUTECONFIG checks for two itself.
+  if (stops.length < 1) {
+    return { ok: false, error: 'Need at least 1 stop' };
   }
   if (record.loop !== undefined && typeof record.loop !== 'boolean') {
     return { ok: false, error: 'Route payload loop must be a boolean' };
@@ -586,6 +595,8 @@ function parsePayloadStop(
     fuelUsage?: unknown;
     reactorUsage?: unknown;
     gateway?: unknown;
+    ftlPreference?: unknown;
+    id?: unknown;
   };
   if (typeof record.query !== 'string' || record.query.trim().length === 0) {
     return { ok: false, error: 'Route payload stop is missing a query' };
@@ -599,7 +610,8 @@ function parsePayloadStop(
     if (!parsed.ok) {
       return parsed;
     }
-    steps.push(parsed.step);
+    const id = (step as { id?: unknown }).id;
+    steps.push(typeof id === 'string' ? { ...parsed.step, id } : parsed.step);
   }
   const stop: RouteStop = { query: record.query, steps };
   if (record.fuelUsage !== undefined) {
@@ -619,6 +631,12 @@ function parsePayloadStop(
       return { ok: false, error: 'Route payload gateway must be a boolean' };
     }
     stop.gateway = record.gateway;
+  }
+  if (typeof record.ftlPreference === 'string') {
+    stop.ftlPreference = record.ftlPreference;
+  }
+  if (typeof record.id === 'string') {
+    stop.id = record.id;
   }
   return { ok: true, stop };
 }
@@ -654,6 +672,21 @@ function parsePayloadStep(
       return { ok: false, error: 'Route payload wait unit is invalid' };
     }
     return { ok: true, step: { kind: 'wait', amount: wait.amount, unit: wait.unit } };
+  }
+  if (kind === 'unload-fuel') {
+    const fuel = step as { tank?: unknown; min?: unknown; max?: unknown };
+    if (fuel.tank !== 'STL' && fuel.tank !== 'FTL') {
+      return { ok: false, error: 'Route payload tank must be STL or FTL' };
+    }
+    const min = payloadLimit(fuel.min, 'unload');
+    const max = payloadLimit(fuel.max, 'unload');
+    if (!min.ok) {
+      return min;
+    }
+    if (!max.ok) {
+      return max;
+    }
+    return { ok: true, step: { kind, tank: fuel.tank, min: min.limit, max: max.limit } };
   }
   if (kind === 'refuel') {
     const refuel = step as { tank?: unknown; source?: unknown; min?: unknown; max?: unknown };

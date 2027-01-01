@@ -41,6 +41,7 @@ act.addAction({
           stops: built.spec.stops,
           loop: built.spec.loop,
           configRouteId: data.configRouteId,
+          edit: data.routeEdit === true && routeId.id !== undefined,
         }),
       );
       return;

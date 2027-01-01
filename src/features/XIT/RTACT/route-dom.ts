@@ -1,25 +1,23 @@
+import { ftlPreferenceLabel } from '@src/features/XIT/RTACT/route-diff';
 import { routeUsagePercent } from '@src/features/XIT/RTACT/route-usage';
 import {
-  editorTitle,
   sourceLabel,
-  stepCommandLabel,
   tankLabel,
   targetLabel,
   type EditableStep,
   type StoreTarget,
   type RefuelLimit,
   type RouteStep,
+  type UnloadAllStep,
   type UnloadLimit,
   type LoadLimit,
 } from '@src/features/XIT/RTACT/route-spec';
 import {
   amountRowIndex,
   assertEditorClick,
-  blockIndex,
   controlLabelOf,
   isAddWaypointArmed,
   isRouteLoopText,
-  isStepEditLabel,
   limitClick,
   loopSwitchLit,
   modeRowIndex,
@@ -208,59 +206,6 @@ export async function pickLocation(anchor: Element, query: string): Promise<bool
   return false;
 }
 
-function textIncludes(el: Element, needle: string): boolean {
-  return (el.textContent ?? '').toLowerCase().includes(needle.toLowerCase());
-}
-
-function hasStepCommand(el: Element): boolean {
-  return controlElements(el).some(control => {
-    const label = controlLabelOf(control).toLowerCase();
-    return label === 'load' || label === 'unload' || label === 'refuel' || label === 'wait';
-  });
-}
-
-export function findWaypointScope(anchor: Element, needles: string[]): Element | undefined {
-  const wanted = needles.map(needle => needle.trim()).filter(needle => needle.length > 0);
-  if (wanted.length === 0) {
-    return undefined;
-  }
-  const matches = Array.from(anchor.querySelectorAll('*')).filter(el => {
-    const hit = wanted.some(needle => textIncludes(el, needle));
-    if (!hit) {
-      return false;
-    }
-    return textIncludes(el, 'no steps yet') || hasStepCommand(el);
-  });
-  if (matches.length === 0) {
-    return undefined;
-  }
-  const last = matches[matches.length - 1];
-  const inner = Array.from(last.querySelectorAll('*')).filter(el => {
-    const hit = wanted.some(needle => textIncludes(el, needle));
-    return hit && (textIncludes(el, 'no steps yet') || hasStepCommand(el));
-  });
-  inner.sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0));
-  return inner[0] ?? last;
-}
-
-function countStepEdits(el: Element): number {
-  return controlElements(el).filter(control => isStepEditLabel(controlLabelOf(control))).length;
-}
-
-// The step pencil is a sibling of the header row, so the header itself does not
-// contain it. The block is the first ancestor that does.
-export function waypointBlock(header: Element): Element {
-  const nodes: Element[] = [];
-  const counts: number[] = [];
-  let current: Element | null = header;
-  while (current !== null && nodes.length < 8) {
-    nodes.push(current);
-    counts.push(countStepEdits(current));
-    current = current.parentElement;
-  }
-  return nodes[blockIndex(counts)] ?? header;
-}
-
 export function stationName(query: string, canonical: string): string | undefined {
   const ids = [canonical, query].map(value => value.trim()).filter(value => value.length > 0);
   for (const id of ids) {
@@ -278,20 +223,6 @@ export function stationName(query: string, canonical: string): string | undefine
     }
   }
   return undefined;
-}
-
-export function revealHover(el: Element): void {
-  el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-  el.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-}
-
-export function stepEdits(scope: Element): HTMLElement[] {
-  return controlElements(scope).filter(el => isStepEditLabel(controlLabelOf(el)));
-}
-
-export function findStepEdit(scope: Element): HTMLElement | undefined {
-  const edits = stepEdits(scope);
-  return edits[edits.length - 1];
 }
 
 export function findEditor(anchor: Element, title: string): Element | undefined {
@@ -488,12 +419,13 @@ function targetRow(editor: Element): Element | undefined {
   return rows[0];
 }
 
-// A new step starts on base and warehouse, so only base and warehouse need a click.
+// `current` is what the step holds now. A new step starts on base and warehouse.
 export async function applyStoreTarget(
   editor: Element,
-  target: StoreTarget | undefined,
+  target: StoreTarget = 'both',
+  current: StoreTarget = 'both',
 ): Promise<void> {
-  if (target === undefined || target === 'both') {
+  if (target === current) {
     return;
   }
   const row = targetRow(editor);
@@ -503,15 +435,27 @@ export async function applyStoreTarget(
   await clickModeWord(row, targetLabel(target));
 }
 
-export async function fillStepEditor(editor: Element, step: EditableStep): Promise<void> {
+// Sets every field that differs from `current`, the step as the game holds it.
+export async function fillStepEditor(
+  editor: Element,
+  step: EditableStep | UnloadAllStep,
+  current: RouteStep,
+): Promise<void> {
+  const target = 'target' in current ? current.target : undefined;
+  if (step.kind === 'unload-all') {
+    await applyStoreTarget(editor, step.target, target);
+    return;
+  }
   if (step.kind === 'load' || step.kind === 'unload') {
-    await fillMaterial(editor, step.ticker);
+    if (!('ticker' in current) || current.ticker !== step.ticker) {
+      await fillMaterial(editor, step.ticker);
+    }
     await applyLimit(editor, 'Minimum', step.min);
     await applyLimit(editor, 'Maximum', step.max);
-    if (step.kind === 'load' && step.retain !== undefined) {
-      fillRetain(editor, step.retain);
+    if (step.kind === 'load') {
+      fillRetain(editor, step.retain ?? 0);
     }
-    await applyStoreTarget(editor, step.target);
+    await applyStoreTarget(editor, step.target, target);
     return;
   }
   if (step.kind === 'wait') {
@@ -527,32 +471,20 @@ export async function fillStepEditor(editor: Element, step: EditableStep): Promi
     return;
   }
   const tank = tankLabel(step.tank);
-  const source = sourceLabel(step.source);
   if (!(await chooseOption(editor, tank))) {
     await clickModeWord(editor, tank);
   }
+  if (step.kind === 'unload-fuel') {
+    await applyLimit(editor, 'Minimum', step.min);
+    await applyLimit(editor, 'Maximum', step.max);
+    return;
+  }
+  const source = sourceLabel(step.source);
   if (!(await chooseOption(editor, source))) {
     await clickModeWord(editor, source);
   }
   await applyLimit(editor, 'Minimum', step.min);
   await applyLimit(editor, 'Maximum', step.max);
-}
-
-export async function waitForEditor(
-  anchor: Element,
-  step: EditableStep,
-): Promise<Element | undefined> {
-  const title = editorTitle(step);
-  let editor: Element | undefined;
-  await waitFor(() => {
-    editor = findEditor(anchor, title);
-    return editor !== undefined;
-  }, 5000);
-  return editor;
-}
-
-export function commandLabel(step: RouteStep): string {
-  return stepCommandLabel(step);
 }
 
 // Body rows of the route view's Assignments table, the one whose header has a `Cmds` cell.
@@ -794,7 +726,7 @@ function reactOnClick(start: HTMLElement): ((event: object) => void) | undefined
 
 export async function fillWaypointFlight(
   editor: Element,
-  stop: { fuelUsage?: number; reactorUsage?: number; gateway?: boolean },
+  stop: { fuelUsage?: number; reactorUsage?: number; gateway?: boolean; ftlPreference?: string },
   waitAct?: (status: string) => Promise<void>,
 ): Promise<string> {
   const filled: string[] = [];
@@ -813,6 +745,13 @@ export async function fillWaypointFlight(
   if (stop.gateway !== undefined) {
     await setGateway(editor, stop.gateway);
     filled.push(stop.gateway ? 'gateways on' : 'gateways off');
+  }
+  if (stop.ftlPreference !== undefined) {
+    const label = ftlPreferenceLabel(stop.ftlPreference);
+    if (!(await chooseOption(editor, label))) {
+      throw new Error(`Could not set Route preferences to ${label}`);
+    }
+    filled.push(label);
   }
   return filled.join(', ');
 }
@@ -1007,65 +946,18 @@ function labeledHandle(editor: Element, label: string): HTMLElement {
 }
 
 async function setGateway(editor: Element, on: boolean): Promise<void> {
-  const select = editor.querySelector('select');
-  if (select === null) {
-    throw new Error('Route preferences are not on the waypoint');
-  }
-  const toggle = gatewayLeaf(select);
+  const label = L.RoutePreferencesSelect.label.useGateways() ?? '';
+  const wanted = (label.length > 0 ? label : 'Use gateways').toLowerCase();
+  const toggle = _$$(editor, C.RadioItem.container).find(el => normalText(el) === wanted);
   if (toggle === undefined) {
     throw new Error('Use gateways is not on the waypoint');
   }
-  if (gatewayOn(toggle) === on) {
+  const matches = () => (_$(toggle, C.RadioItem.active) !== undefined) === on;
+  if (matches()) {
     return;
   }
   await clickElement(toggle);
-  const flipped = await waitFor(() => gatewayOn(toggle) === on, 1500);
-  if (!flipped) {
+  if (!(await waitFor(matches, 1500))) {
     throw new Error('Use gateways did not change');
   }
-}
-
-function gatewayLeaf(select: HTMLSelectElement): HTMLElement | undefined {
-  const label = L.RoutePreferencesSelect.label.useGateways();
-  const wanted = label !== undefined && label.length > 0 ? label : 'Use gateways';
-  let node: Element | null = select.parentElement;
-  while (node !== null) {
-    const leaves = Array.from(node.querySelectorAll<HTMLElement>('[class*=Check]')).filter(el => {
-      if (el.contains(select) || select.contains(el)) {
-        return false;
-      }
-      const text = (el.textContent ?? '').trim();
-      if (text.length === 0 || text.length > 48) {
-        return false;
-      }
-      if (!text.toLowerCase().includes(wanted.toLowerCase()) && text !== wanted) {
-        return false;
-      }
-      return !Array.from(el.children).some(child => (child.textContent ?? '').trim() === text);
-    });
-    const leaf = leaves[0];
-    if (leaf !== undefined) {
-      return leaf;
-    }
-    node = node.parentElement;
-  }
-  return undefined;
-}
-
-function gatewayOn(el: HTMLElement): boolean {
-  let node: HTMLElement | null = el;
-  for (let depth = 0; depth < 4 && node !== null; depth += 1) {
-    const aria = node.getAttribute('aria-checked') ?? node.getAttribute('aria-pressed');
-    if (aria === 'true') {
-      return true;
-    }
-    if (aria === 'false') {
-      return false;
-    }
-    if (/active/i.test(node.className) && /check/i.test(node.className)) {
-      return true;
-    }
-    node = node.parentElement;
-  }
-  return false;
 }

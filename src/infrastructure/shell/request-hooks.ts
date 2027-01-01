@@ -59,4 +59,6 @@ implementRequestHooks({
   shipyardProjects: singleBufferRequest('SHYP', () => shipyardProjectsStore.fetched.value),
   // The game sends the full route list only when the base FLT or RT opens.
   shipRoutes: singleBufferRequest('FLT', () => shipRoutesStore.fetched.value),
+  // The game sends the saved routes, with their steps, only when RT opens.
+  savedRoutes: singleBufferRequest('RT', () => shipRoutesStore.routesFetched.value),
 });

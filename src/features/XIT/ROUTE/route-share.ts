@@ -34,6 +34,7 @@ export interface RouteShareStop {
   id: string;
   supply?: Record<string, number>;
   materialFilter?: MaterialFilter;
+  collectOutput?: boolean;
   steps?: string[];
 }
 
@@ -90,6 +91,9 @@ function exportStop(stop: UserData.ShippingRouteStop): RouteShareStop {
   }
   if (stop.materialFilter !== undefined && stop.materialFilter !== 'All') {
     shared.materialFilter = stop.materialFilter;
+  }
+  if (stop.collectOutput === false) {
+    shared.collectOutput = false;
   }
   if (stop.steps !== undefined && stop.steps.length > 0) {
     shared.steps = [...stop.steps];
@@ -233,7 +237,7 @@ function importStops(value: unknown): UserData.ShippingRouteStop[] | string {
   return stops;
 }
 
-// Fills the stop's supply, materials filter, and steps. Returns an error, or undefined when they are fine.
+// Fills the stop's supply, materials filter, output choice, and steps. Returns an error, or undefined when they are fine.
 function importStopCargo(
   entry: Record<string, unknown>,
   stop: UserData.ShippingRouteStop,
@@ -261,6 +265,18 @@ function importStopCargo(
     }
     if (entry.materialFilter !== 'All') {
       stop.materialFilter = entry.materialFilter as MaterialFilter;
+    }
+  }
+  if (entry.collectOutput !== undefined) {
+    if (stop.kind !== 'base') {
+      return `Stop ${place} (${stop.id}): collectOutput is for bases only.`;
+    }
+    if (typeof entry.collectOutput !== 'boolean') {
+      return `Stop ${place} (${stop.id}): collectOutput must be true or false.`;
+    }
+    // True is the default, so only false is kept.
+    if (!entry.collectOutput) {
+      stop.collectOutput = false;
     }
   }
   if (entry.steps !== undefined) {

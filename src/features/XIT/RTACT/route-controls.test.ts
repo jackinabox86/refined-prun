@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   assertEditorClick,
-  blockIndex,
   isAddWaypointArmed,
-  isNewWaypointScope,
   isRouteLoopText,
   loopSwitchLit,
   waypointFieldIndex,
-  isStepEditLabel,
   amountRowIndex,
   freeShipLabels,
   limitClick,
@@ -18,7 +15,6 @@ import {
   selectControlLabel,
   shipAssignment,
   shouldClickAddWaypoint,
-  waypointNeedles,
   type LimitNode,
 } from './route-controls';
 
@@ -109,14 +105,6 @@ describe('assertEditorClick', () => {
   });
 });
 
-describe('isStepEditLabel', () => {
-  it('does not treat delete or the waypoint pencil as a step edit', () => {
-    expect(isStepEditLabel('Delete waypoint')).toBe(false);
-    expect(isStepEditLabel('Edit waypoint')).toBe(false);
-    expect(isStepEditLabel('Edit')).toBe(true);
-  });
-});
-
 describe('pickSuggestion', () => {
   const labels = [
     'Antares II - Deimos (ZV-759c)',
@@ -130,30 +118,6 @@ describe('pickSuggestion', () => {
 
   it('returns undefined when nothing matches', () => {
     expect(pickSuggestion(labels, 'no-such-body')).toBeUndefined();
-  });
-});
-
-describe('blockIndex', () => {
-  it('does not stay on the header when a parent holds the step pencil', () => {
-    expect(blockIndex([0, 0, 1, 4])).toBe(2);
-  });
-
-  it('stays on the header when no ancestor has a pencil', () => {
-    expect(blockIndex([0, 0, 0])).toBe(0);
-  });
-});
-
-describe('waypointNeedles', () => {
-  it('includes the station display name a row actually shows', () => {
-    expect(waypointNeedles('HRT', 'OT-580', 'Hortus Station')).toEqual([
-      'OT-580',
-      'HRT',
-      'Hortus Station',
-    ]);
-  });
-
-  it('drops a blank station name', () => {
-    expect(waypointNeedles('ZV-307d', 'ZV-307d', '  ')).toEqual(['ZV-307d']);
   });
 });
 
@@ -264,46 +228,5 @@ describe('freeShipLabels', () => {
         ['--', '--', 'ASSIGN'],
       ]),
     ).toEqual(['AVI-00090']);
-  });
-});
-
-describe('isNewWaypointScope', () => {
-  // Document order as an index; a node contains the ones listed in `inside`.
-  function node(order: number, inside: number[] = [], isConnected = true) {
-    return {
-      order,
-      inside,
-      isConnected,
-      compareDocumentPosition(other: { order: number; inside: number[] }) {
-        if (this.inside.includes(other.order)) {
-          return 16 | 4;
-        }
-        if (other.inside.includes(this.order)) {
-          return 8 | 2;
-        }
-        return other.order > this.order ? 4 : 2;
-      },
-    };
-  }
-
-  it('waits while only the earlier visit of a repeated origin matches', () => {
-    const first = node(1);
-    expect(isNewWaypointScope(first, first)).toBe(false);
-    expect(isNewWaypointScope(first, node(0))).toBe(false);
-    expect(isNewWaypointScope(first, undefined)).toBe(false);
-  });
-
-  it('accepts the waypoint added after the earlier visit', () => {
-    expect(isNewWaypointScope(node(1), node(9))).toBe(true);
-  });
-
-  it('does not accept an element inside or around the earlier visit', () => {
-    expect(isNewWaypointScope(node(1, [2]), node(2))).toBe(false);
-    expect(isNewWaypointScope(node(2), node(1, [2]))).toBe(false);
-  });
-
-  it('accepts any match for a stop not yet on the route', () => {
-    expect(isNewWaypointScope(undefined, node(3))).toBe(true);
-    expect(isNewWaypointScope(node(1, [], false), node(0))).toBe(true);
   });
 });

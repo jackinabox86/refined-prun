@@ -266,3 +266,19 @@ describe('base only', () => {
     });
   });
 });
+
+describe('collect output', () => {
+  it('exports and imports it only when it is off, for bases only', () => {
+    const off =
+      '{"stops":[{"kind":"cx","id":"AI1"},{"kind":"base","id":"ZV-759c","collectOutput":false}]}';
+    const read = importRoute(off);
+    expect(read.ok && read.route.stops[1]?.collectOutput).toBe(false);
+    expect(read.ok && exportRoute({ ...saved(), ...read.route }).stops[1]?.collectOutput).toBe(
+      false,
+    );
+    const on = importRoute(off.replace('false', 'true'));
+    expect(on.ok && 'collectOutput' in on.route.stops[1]!).toBe(false);
+    expect(importRoute(off.replace('"AI1"', '"AI1","collectOutput":false')).ok).toBe(false);
+    expect(importRoute(off.replace('false', '"no"')).ok).toBe(false);
+  });
+});

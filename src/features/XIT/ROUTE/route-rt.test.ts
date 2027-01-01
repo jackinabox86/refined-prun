@@ -588,10 +588,11 @@ describe('parseRoutePayload', () => {
     expect(parsed).toEqual(built);
   });
 
-  it('rejects a payload that is not two stops', () => {
+  it('rejects a payload without stops, and takes an edited route left with one', () => {
     expect(parseRoutePayload('[]').ok).toBe(false);
+    expect(parseRoutePayload(JSON.stringify({ stops: [] })).ok).toBe(false);
     expect(parseRoutePayload(JSON.stringify({ stops: [{ query: 'ANT', steps: [] }] })).ok).toBe(
-      false,
+      true,
     );
   });
 });

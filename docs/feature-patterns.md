@@ -244,6 +244,14 @@ message and leaves the overlay for the step to clear. `RT_BUILD` uses it: each g
 is its own phase, and a failed phase pauses on ACT and re-runs only that phase, so a retry
 never repeats a click that already landed (e.g. CREATE ROUTE, ADD WAYPOINT).
 
+**Editing a game object in place: diff, one action, diff again.** `route-apply.ts` links the wanted
+route to the game's ids once, then repeats: compute what still differs from the last pushed route,
+do the first item, wait for the next push. Nothing tracks progress separately, so a retry never
+repeats an edit that landed and a cancelled run resumes where it stopped. Take ids before the first
+edit; pairing again on a half-edited route can match differently. Test the diff by playing its
+actions on a fake server until nothing is left, with the real server's quirks in the fake. A fake
+that accepted any reorder hid that the game moves one item per action.
+
 **`ctx.fail()` and `ctx.assert()` unwind `execute()`.** They throw a cancellation
 sentinel. The step machine's catch stops the run and does not log it as a runtime
 error, so code after `fail()` does not run. Don't call `fail()` from inside

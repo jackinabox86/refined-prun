@@ -14,6 +14,8 @@ interface RequestHooks {
   shipyardProjects(): void;
 
   shipRoutes(): void;
+
+  savedRoutes(): void;
 }
 
 let hooks: RequestHooks | undefined = undefined;
@@ -52,6 +54,9 @@ export const request = {
   },
   shipRoutes(): void {
     getHooks().shipRoutes();
+  },
+  savedRoutes(): void {
+    getHooks().savedRoutes();
   },
 };
 

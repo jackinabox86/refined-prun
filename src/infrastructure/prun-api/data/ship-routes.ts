@@ -6,11 +6,28 @@ import { onApiMessage } from '@src/infrastructure/prun-api/data/api-messages';
 // again after an execution ends; it drops finished one-way routes.
 const executions = shallowRef({} as Record<string, PrunApi.ShipRouteExecution>);
 const fetched = ref(false);
+// Every saved game route, with or without a ship, by its RT-… id. The full list arrives when
+// RT opens. SHIP_ROUTES_ROUTE follows each edit with the whole route.
+const routes = shallowRef({} as Record<string, PrunApi.ShipRoute>);
+const routesFetched = ref(false);
 
 onApiMessage({
   CLIENT_CONNECTION_OPENED() {
     executions.value = {};
     fetched.value = false;
+    routes.value = {};
+    routesFetched.value = false;
+  },
+  SHIP_ROUTES_ROUTES(data: { routes: PrunApi.ShipRoute[] }) {
+    const next: Record<string, PrunApi.ShipRoute> = {};
+    for (const route of data.routes) {
+      next[route.naturalId] = route;
+    }
+    routes.value = next;
+    routesFetched.value = true;
+  },
+  SHIP_ROUTES_ROUTE(data: PrunApi.ShipRoute) {
+    routes.value = { ...routes.value, [data.naturalId]: data };
   },
   SHIP_ROUTES_EXECUTIONS(data: { executions: PrunApi.ShipRouteExecution[] }) {
     const next: Record<string, PrunApi.ShipRouteExecution> = {};
@@ -30,4 +47,8 @@ export const shipRoutesStore = {
   fetched,
   all: computed(() => Object.values(executions.value)),
   getByShipId: (shipId: string) => executions.value[shipId],
+  // True once the saved route list has arrived.
+  routesFetched,
+  routes: computed(() => Object.values(routes.value)),
+  getRoute: (naturalId: string) => routes.value[naturalId.trim().toUpperCase()],
 };
