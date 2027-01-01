@@ -11,6 +11,7 @@ import {
   draftSpec,
   newStep,
   newStop,
+  routeChoices,
   setStopTarget,
   stepProblem,
   stopTarget,
@@ -20,6 +21,7 @@ import {
   type StepKind,
 } from '@src/features/XIT/ROUTE/route-edit';
 import RouteEditStep from '@src/features/XIT/ROUTE/RouteEditStep.vue';
+import { shippingRoutes } from '@src/features/XIT/ROUTE/routes';
 import { openRtExec } from '@src/features/XIT/RTACT/open-rtexec';
 import { changeLines, linkRoute, routeOps } from '@src/features/XIT/RTACT/route-diff';
 import { savedRoute } from '@src/features/XIT/RTACT/route-apply';
@@ -51,13 +53,10 @@ onMounted(() => {
 
 const selected = ref((parameters[0] ?? '').toUpperCase());
 const choices = computed(() =>
-  shipRoutesStore.routes.value
-    .map(route => ({
-      id: route.naturalId,
-      label: route.name ? `${route.name} (${route.naturalId})` : route.naturalId,
-      created: route.created.timestamp,
-    }))
-    .sort((a, b) => b.created - a.created),
+  routeChoices(
+    shipRoutesStore.routes.value.toSorted((a, b) => b.created.timestamp - a.created.timestamp),
+    shippingRoutes(),
+  ),
 );
 
 const exists = computed(() => shipRoutesStore.getRoute(selected.value) !== undefined);

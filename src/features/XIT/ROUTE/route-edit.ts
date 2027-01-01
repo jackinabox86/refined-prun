@@ -1,3 +1,4 @@
+import { linkedRtId } from '@src/features/XIT/ROUTE/route-delete';
 import type { GameRoute } from '@src/features/XIT/RTACT/game-route';
 import type {
   LoadLimit,
@@ -27,6 +28,23 @@ export type StepKind = RouteStep['kind'];
 // Edits not in the game yet, by route id. RTEXEC takes over the ROUTEEDIT tile, so a run that is
 // cancelled halfway leaves the rest here for the next time the page opens.
 export const unappliedDrafts = new Map<string, RouteDraft>();
+
+// A route goes by the name the player gave it: in the game, else on the ROUTECONFIG route linked
+// to it. The id shows when there is no name, or beside a name that two routes share.
+export function routeChoices(
+  gameRoutes: readonly { naturalId: string; name: string | null }[],
+  configRoutes: readonly { name: string; rtId?: string }[],
+): { id: string; label: string }[] {
+  const named = gameRoutes.map(({ naturalId: id, name }) => {
+    const config = configRoutes.find(x => linkedRtId(x)?.toUpperCase() === id);
+    const given = [name, config?.name].map(x => x?.trim() ?? '').find(x => x.length > 0);
+    return { id, name: given ?? id };
+  });
+  return named.map(({ id, name }) => {
+    const shared = named.some(x => x.id !== id && x.name === name);
+    return { id, label: shared ? `${name} (${id})` : name };
+  });
+}
 
 let nextKey = 0;
 

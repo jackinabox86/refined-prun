@@ -11,6 +11,7 @@ import {
   limitText,
   newStep,
   parseLimitText,
+  routeChoices,
   setStopTarget,
   stepProblem,
   stopTarget,
@@ -104,5 +105,37 @@ describe('stepProblem', () => {
     expect(stepProblem({ kind: 'wait', amount: 0.5, unit: 'hours' }, known)).toBe(
       'Wait needs a whole number above 0.',
     );
+  });
+});
+
+describe('routeChoices', () => {
+  const labels = (...args: Parameters<typeof routeChoices>) =>
+    routeChoices(...args).map(x => x.label);
+
+  it('uses the game name, then the linked ROUTECONFIG name, then the id', () => {
+    const games = [
+      { naturalId: 'RT-A', name: 'Renamed' },
+      { naturalId: 'RT-B', name: null },
+      { naturalId: 'RT-C', name: null },
+    ];
+    const configs = [
+      { name: 'Config A', rtId: 'RT-A' },
+      { name: 'Config B', rtId: ' rt-b ' },
+      { name: 'Unlinked' },
+    ];
+    expect(routeChoices(games, configs)).toEqual([
+      { id: 'RT-A', label: 'Renamed' },
+      { id: 'RT-B', label: 'Config B' },
+      { id: 'RT-C', label: 'RT-C' },
+    ]);
+  });
+
+  it('adds the id only to names that two routes share', () => {
+    const games = [
+      { naturalId: 'RT-A', name: 'Milk run' },
+      { naturalId: 'RT-B', name: 'Milk run' },
+      { naturalId: 'RT-C', name: 'Other' },
+    ];
+    expect(labels(games, [])).toEqual(['Milk run (RT-A)', 'Milk run (RT-B)', 'Other']);
   });
 });
