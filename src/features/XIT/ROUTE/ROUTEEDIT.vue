@@ -14,6 +14,7 @@ import {
   setStopTarget,
   stepProblem,
   stopTarget,
+  unappliedDrafts,
   type DraftStop,
   type RouteDraft,
   type StepKind,
@@ -62,7 +63,6 @@ const choices = computed(() =>
 const exists = computed(() => shipRoutesStore.getRoute(selected.value) !== undefined);
 const source = computed(() => savedRoute(selected.value));
 const draft = ref<RouteDraft>();
-const edited = ref(false);
 
 // Stops start collapsed.
 const open = ref(new Set<string>());
@@ -83,27 +83,33 @@ watch(
   [selected, source],
   ([id], [oldId]) => {
     if (id !== oldId) {
-      edited.value = false;
       open.value = new Set();
+      draft.value = unappliedDrafts.get(id);
     }
-    if (edited.value && ops.value.length > 0) {
-      return;
+    if (!unappliedDrafts.has(id) || ops.value.length === 0) {
+      loadSaved();
     }
-    const openStops = (draft.value?.stops ?? []).map(stop => open.value.has(stop.key));
-    draft.value = source.value === undefined ? undefined : draftFrom(source.value);
-    const stops = draft.value?.stops ?? [];
-    open.value = new Set(stops.filter((_, i) => openStops[i]).map(stop => stop.key));
   },
   { immediate: true },
 );
 
-// Replacing the whole draft is a load or a reset. Anything else is the player's edit.
-watch(draft, (now, before) => (edited.value = now !== undefined && now === before), {
-  deep: true,
-});
+// Replacing the whole draft is a load. Anything else is the player's edit.
+watch(
+  draft,
+  (now, before) => {
+    if (now !== undefined && now === before) {
+      unappliedDrafts.set(selected.value, now);
+    }
+  },
+  { deep: true },
+);
 
-function reset() {
+function loadSaved() {
+  unappliedDrafts.delete(selected.value);
+  const openStops = (draft.value?.stops ?? []).map(stop => open.value.has(stop.key));
   draft.value = source.value === undefined ? undefined : draftFrom(source.value);
+  const stops = draft.value?.stops ?? [];
+  open.value = new Set(stops.filter((_, i) => openStops[i]).map(stop => stop.key));
 }
 
 function toggle(stop: DraftStop) {
@@ -156,6 +162,12 @@ const ships = computed(() =>
     }),
 );
 
+// A ship follows a copy of the route. The game refreshes that copy when a new loop starts.
+const shipsNote = computed(
+  () =>
+    `${ships.value.join(', ')} on this route. Changes apply ${source.value?.loop === true ? 'from the next loop' : 'once assigned again'}.`,
+);
+
 function isStation(stop: DraftStop) {
   return findStation(stop.query) !== undefined;
 }
@@ -185,6 +197,10 @@ function setBaseTargets(target: StoreTarget) {
       setStopTarget(stop, target);
     }
   }
+}
+
+function hasStoreStep(stop: DraftStop) {
+  return stop.steps.some(step => 'target' in step);
 }
 
 function onStopTarget(stop: DraftStop, event: Event) {
@@ -322,16 +338,14 @@ const stopDrag = {
       <PrunButton dark :disabled="changes.length === 0" @click="showChanges = !showChanges">
         {{ showChanges ? 'HIDE LIST' : 'SHOW LIST' }}
       </PrunButton>
-      <PrunButton dark :disabled="changes.length === 0" @click="reset">UNDO ALL</PrunButton>
+      <PrunButton dark :disabled="changes.length === 0" @click="loadSaved">UNDO ALL</PrunButton>
       <span :class="$style.gate" :data-tooltip="blocked" data-tooltip-position="left">
         <PrunButton primary :disabled="blocked !== undefined" @click="apply">RTEXEC</PrunButton>
       </span>
     </div>
     <p v-if="error" :class="$style.problem">{{ error }}</p>
-    <p v-if="draft && ships.length > 0" :class="$style.note">
-      {{ ships.join(', ') }} {{ ships.length === 1 ? 'is' : 'are' }} running this route.
-    </p>
-    <div v-if="showChanges && changes.length > 0" :class="$style.note">
+    <p v-if="draft && ships.length > 0" :class="$style.note">{{ shipsNote }}</p>
+    <div v-if="showChanges && changes.length > 0" :class="[$style.note, $style.changeList]">
       <div v-for="(line, i) in changes.slice(1)" :key="i">{{ line }}</div>
     </div>
     <p v-if="!shipRoutesStore.routesFetched.value" :class="$style.note">
@@ -364,7 +378,7 @@ const stopDrag = {
             data-tooltip-position="bottom"
             @click.stop
             @change="onStopTarget(stop, $event)">
-            <option value="" disabled>{{ stop.steps.length > 0 ? 'mixed' : '--' }}</option>
+            <option value="" disabled>{{ hasStoreStep(stop) ? 'mixed' : '--' }}</option>
             <option v-for="option in targetOptions" :key="option.value" :value="option.value">
               {{ option.label }}
             </option>
@@ -404,20 +418,26 @@ const stopDrag = {
                 <th>Step</th>
                 <th>Material</th>
                 <th
-                  data-tooltip="A number, c for capacity, or a for all carried."
-                  data-tooltip-position="bottom">
-                  Min
-                </th>
+                  ><span
+                    data-tooltip="A number, c for capacity, or a for all carried."
+                    data-tooltip-position="bottom"
+                    >Min</span
+                  ></th
+                >
                 <th
-                  data-tooltip="A number, c for capacity, or a for all carried."
-                  data-tooltip-position="bottom">
-                  Max
-                </th>
+                  ><span
+                    data-tooltip="A number, c for capacity, or a for all carried."
+                    data-tooltip-position="bottom"
+                    >Max</span
+                  ></th
+                >
                 <th
-                  data-tooltip="Units a load leaves at the location."
-                  data-tooltip-position="bottom">
-                  Retain
-                </th>
+                  ><span
+                    data-tooltip="Units a load leaves at the location."
+                    data-tooltip-position="bottom"
+                    >Retain</span
+                  ></th
+                >
                 <th>Store</th>
                 <th />
               </tr>
@@ -497,6 +517,11 @@ const stopDrag = {
 
 .note {
   margin: 4px 8px;
+}
+
+.changeList {
+  max-height: 150px;
+  overflow-y: auto;
 }
 
 /* A disabled button swallows hover, so let the tooltip wrapper receive it. */

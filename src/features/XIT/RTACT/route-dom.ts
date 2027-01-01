@@ -946,65 +946,18 @@ function labeledHandle(editor: Element, label: string): HTMLElement {
 }
 
 async function setGateway(editor: Element, on: boolean): Promise<void> {
-  const select = editor.querySelector('select');
-  if (select === null) {
-    throw new Error('Route preferences are not on the waypoint');
-  }
-  const toggle = gatewayLeaf(select);
+  const label = L.RoutePreferencesSelect.label.useGateways() ?? '';
+  const wanted = (label.length > 0 ? label : 'Use gateways').toLowerCase();
+  const toggle = _$$(editor, C.RadioItem.container).find(el => normalText(el) === wanted);
   if (toggle === undefined) {
     throw new Error('Use gateways is not on the waypoint');
   }
-  if (gatewayOn(toggle) === on) {
+  const matches = () => (_$(toggle, C.RadioItem.active) !== undefined) === on;
+  if (matches()) {
     return;
   }
   await clickElement(toggle);
-  const flipped = await waitFor(() => gatewayOn(toggle) === on, 1500);
-  if (!flipped) {
+  if (!(await waitFor(matches, 1500))) {
     throw new Error('Use gateways did not change');
   }
-}
-
-function gatewayLeaf(select: HTMLSelectElement): HTMLElement | undefined {
-  const label = L.RoutePreferencesSelect.label.useGateways();
-  const wanted = label !== undefined && label.length > 0 ? label : 'Use gateways';
-  let node: Element | null = select.parentElement;
-  while (node !== null) {
-    const leaves = Array.from(node.querySelectorAll<HTMLElement>('[class*=Check]')).filter(el => {
-      if (el.contains(select) || select.contains(el)) {
-        return false;
-      }
-      const text = (el.textContent ?? '').trim();
-      if (text.length === 0 || text.length > 48) {
-        return false;
-      }
-      if (!text.toLowerCase().includes(wanted.toLowerCase()) && text !== wanted) {
-        return false;
-      }
-      return !Array.from(el.children).some(child => (child.textContent ?? '').trim() === text);
-    });
-    const leaf = leaves[0];
-    if (leaf !== undefined) {
-      return leaf;
-    }
-    node = node.parentElement;
-  }
-  return undefined;
-}
-
-function gatewayOn(el: HTMLElement): boolean {
-  let node: HTMLElement | null = el;
-  for (let depth = 0; depth < 4 && node !== null; depth += 1) {
-    const aria = node.getAttribute('aria-checked') ?? node.getAttribute('aria-pressed');
-    if (aria === 'true') {
-      return true;
-    }
-    if (aria === 'false') {
-      return false;
-    }
-    if (/active/i.test(node.className) && /check/i.test(node.className)) {
-      return true;
-    }
-    node = node.parentElement;
-  }
-  return false;
 }

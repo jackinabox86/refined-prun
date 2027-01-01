@@ -51,8 +51,12 @@ function wantedFrom(current: GameRoute): RouteSpec {
 function play(current: GameRoute, wanted: RouteSpec, op: RouteOp): GameRoute {
   const next = structuredClone(current);
   const stop = 'stopId' in op ? next.stops.find(x => x.id === op.stopId) : undefined;
-  const byId = <T extends { id: string }>(items: T[], order: string[]) =>
-    order.map(id => items.find(x => x.id === id)!);
+  // The server moves the named item to its place in the sent order, and nothing else.
+  const move = <T extends { id: string }>(items: T[], id: string, order: string[]) => {
+    const rest = items.filter(x => x.id !== id);
+    rest.splice(order.indexOf(id), 0, items.find(x => x.id === id)!);
+    return rest;
+  };
   switch (op.kind) {
     case 'add-stop': {
       const added = gameStop(wanted.stops[op.stop].query, []);
@@ -63,8 +67,8 @@ function play(current: GameRoute, wanted: RouteSpec, op: RouteOp): GameRoute {
     case 'delete-stop':
       next.stops = next.stops.filter(x => x.id !== op.stopId);
       break;
-    case 'order-stops':
-      next.stops = byId(next.stops, op.ids);
+    case 'move-stop':
+      next.stops = move(next.stops, op.movedId, op.ids);
       break;
     case 'edit-flight': {
       const { fuelUsage, reactorUsage, gateway, ftlPreference } = wanted.stops[op.stop];
@@ -91,8 +95,8 @@ function play(current: GameRoute, wanted: RouteSpec, op: RouteOp): GameRoute {
     case 'delete-step':
       stop!.steps = stop!.steps.filter(x => x.id !== op.stepId);
       break;
-    case 'order-steps':
-      stop!.steps = byId(stop!.steps, op.ids);
+    case 'move-step':
+      stop!.steps = move(stop!.steps, op.movedId, op.ids);
       break;
     case 'loop':
       next.loop = op.on;
@@ -145,11 +149,13 @@ describe('route edits', () => {
     expect(converge(current, wanted)).toEqual([]);
   });
 
-  it('moves steps with one reorder', () => {
+  it('moves the fewest steps it can', () => {
     const current = route(gameStop('ANT', [load('A', 1), load('B', 1), load('C', 1)]));
     const wanted = wantedFrom(current);
+    wanted.stops[0].steps.push(wanted.stops[0].steps.shift()!);
+    expect(converge(current, wanted)).toEqual(['move-step']);
     wanted.stops[0].steps.reverse();
-    expect(converge(current, wanted)).toEqual(['order-steps']);
+    expect(converge(current, wanted)).toEqual(['move-step']);
   });
 
   it('reuses a step that is going away for a new one of its kind', () => {
@@ -172,7 +178,7 @@ describe('route edits', () => {
     wanted.stops.splice(1, 0, { query: 'B1', steps: [load('A', 3), unloadAll] });
     expect(converge(current, wanted)).toEqual([
       'add-stop',
-      'order-stops',
+      'move-stop',
       'add-step',
       'edit-step',
       'add-step',

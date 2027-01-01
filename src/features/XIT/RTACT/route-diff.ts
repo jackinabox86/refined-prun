@@ -13,12 +13,19 @@ import { sumBy } from '@src/utils/sum-by';
 export type RouteOp =
   | { kind: 'add-stop'; stop: number }
   | { kind: 'delete-stop'; stopId: string }
-  | { kind: 'order-stops'; movedId: string; ids: string[] }
+  | { kind: 'move-stop'; stop: number; movedId: string; ids: string[] }
   | { kind: 'edit-flight'; stop: number; stopId: string }
   | { kind: 'add-step'; stop: number; stopId: string; step: number }
   | { kind: 'edit-step'; stop: number; stopId: string; step: number; stepId: string }
   | { kind: 'delete-step'; stop: number; stopId: string; stepId: string }
-  | { kind: 'order-steps'; stop: number; stopId: string; movedId: string; ids: string[] }
+  | {
+      kind: 'move-step';
+      stop: number;
+      stopId: string;
+      step: number;
+      movedId: string;
+      ids: string[];
+    }
   | { kind: 'loop'; on: boolean };
 
 // The game's values on a waypoint and a step right after the click that adds them.
@@ -222,13 +229,71 @@ function flightDiffers(have: Parameters<typeof flightChanges>[0], want: RouteSto
   return Object.keys(flightChanges(have, want)).length > 0;
 }
 
-// Undefined when the ids are already in the wanted order. Otherwise the first id out of place.
-function firstMoved(current: readonly string[], wanted: readonly string[]) {
-  return wanted.find((id, i) => id !== current[i]);
+interface Move {
+  // Index in the wanted order.
+  at: number;
+  movedId: string;
+  ids: string[];
+}
+
+// The fewest single moves that turn one order into the other, each with the full order after it.
+// The game's reorder call takes the whole order but only moves the one item it names.
+function movesTo(current: readonly string[], wanted: readonly string[]): Move[] {
+  const fixed = longestKept(current, wanted);
+  const moves: Move[] = [];
+  let ids = [...current];
+  for (const [at, movedId] of wanted.entries()) {
+    if (fixed.has(movedId)) {
+      continue;
+    }
+    ids = ids.filter(id => id !== movedId);
+    ids.splice(at === 0 ? 0 : ids.indexOf(wanted[at - 1]) + 1, 0, movedId);
+    moves.push({ at, movedId, ids: [...ids] });
+  }
+  return moves;
+}
+
+// The largest set of ids that already are in the wanted order among themselves.
+function longestKept(current: readonly string[], wanted: readonly string[]): Set<string> {
+  const places = wanted.map(id => current.indexOf(id));
+  const lengths: number[] = [];
+  const previous: number[] = [];
+  let best = -1;
+  for (let i = 0; i < places.length; i++) {
+    lengths[i] = 1;
+    previous[i] = -1;
+    for (let j = 0; j < i; j++) {
+      if (places[j] < places[i] && lengths[j] + 1 > lengths[i]) {
+        lengths[i] = lengths[j] + 1;
+        previous[i] = j;
+      }
+    }
+    if (best < 0 || lengths[i] > lengths[best]) {
+      best = i;
+    }
+  }
+  const kept = new Set<string>();
+  for (let i = best; i >= 0; i = previous[i]) {
+    kept.add(wanted[i]);
+  }
+  return kept;
+}
+
+// The moves needed once the additions have landed at the end and the deletions are done.
+function movesAfterAdding(
+  current: readonly { id: string }[],
+  wanted: readonly { id?: string }[],
+): Move[] {
+  const have = new Set(current.map(item => item.id));
+  const planned = wanted.map((item, i) => (isNew(item, have) ? `new-${i}` : (item.id ?? '')));
+  const kept = new Set(planned);
+  const added = planned.filter((_, i) => isNew(wanted[i], have));
+  return movesTo([...have].filter(id => kept.has(id)).concat(added), planned);
 }
 
 // What is left to do, in run order: the stop list first, then each stop's steps, then Loop.
-// `wanted` comes from linkRoute. An order op waits until nothing is left to add or delete.
+// `wanted` comes from linkRoute. A move is only valid
+// once nothing ahead of it is left to do.
 export function routeOps(current: GameRoute, wanted: RouteSpec): RouteOp[] {
   const ops: RouteOp[] = [];
   const have = new Map(current.stops.map(stop => [stop.id, stop]));
@@ -244,21 +309,8 @@ export function routeOps(current: GameRoute, wanted: RouteSpec): RouteOp[] {
       ops.push({ kind: 'delete-stop', stopId: stop.id });
     }
   }
-  const keptStops = current.stops.map(stop => stop.id).filter(id => stopIds.has(id));
-  const addsStops = ops.some(op => op.kind === 'add-stop');
-  const stopOrder = wanted.stops.flatMap(stop =>
-    stop.id !== undefined && have.has(stop.id) ? [stop.id] : [],
-  );
-  // New stops go on the end, so the order is also off when one belongs earlier.
-  const landed = [...keptStops, ...wanted.stops.flatMap(x => (isNew(x, have) ? ['new'] : []))];
-  const planned = wanted.stops.map(x => (isNew(x, have) ? 'new' : (x.id ?? '')));
-  const movedStop = firstMoved(landed, planned);
-  if (movedStop !== undefined) {
-    ops.push({
-      kind: 'order-stops',
-      movedId: addsStops ? '' : movedStop,
-      ids: addsStops ? [] : stopOrder,
-    });
+  for (const { at, movedId, ids } of movesAfterAdding(current.stops, wanted.stops)) {
+    ops.push({ kind: 'move-stop', stop: at, movedId, ids });
   }
   for (let i = 0; i < wanted.stops.length; i++) {
     const want = wanted.stops[i];
@@ -273,7 +325,7 @@ export function routeOps(current: GameRoute, wanted: RouteSpec): RouteOp[] {
   return ops;
 }
 
-function isNew(item: { id?: string }, have: ReadonlyMap<string, unknown>) {
+function isNew(item: { id?: string }, have: { has(id: string): boolean }) {
   return item.id === undefined || !have.has(item.id);
 }
 
@@ -299,21 +351,8 @@ function stopOps(current: GameStop, want: RouteStop, stop: number): RouteOp[] {
       ops.push({ kind: 'delete-step', stop, stopId, stepId: step.id });
     }
   }
-  const kept = current.steps.map(step => step.id).filter(id => wantedIds.has(id));
-  const added = want.steps.filter(step => isNew(step, have));
-  const moved = firstMoved(
-    [...kept, ...added.map(() => 'new')],
-    want.steps.map(step => (isNew(step, have) ? 'new' : (step.id ?? ''))),
-  );
-  if (moved !== undefined) {
-    const ready = added.length === 0;
-    ops.push({
-      kind: 'order-steps',
-      stop,
-      stopId,
-      movedId: ready ? moved : '',
-      ids: ready ? want.steps.map(step => step.id ?? '') : [],
-    });
+  for (const { at, movedId, ids } of movesAfterAdding(current.steps, want.steps)) {
+    ops.push({ kind: 'move-step', stop, stopId, step: at, movedId, ids });
   }
   return ops;
 }
@@ -393,8 +432,8 @@ export function opText(op: RouteOp, current: GameRoute, wanted: RouteSpec): stri
       const stop = current.stops[at];
       return `Delete waypoint ${at + 1} ${stop?.query ?? ''} and its ${stop?.steps.length ?? 0} steps`;
     }
-    case 'order-stops':
-      return 'Reorder the waypoints';
+    case 'move-stop':
+      return `Move ${wanted.stops[op.stop].query} to waypoint ${op.stop + 1}`;
     case 'edit-flight': {
       const have = current.stops.find(stop => stop.id === op.stopId);
       return `Set ${flightText(flightChanges(have ?? {}, wanted.stops[op.stop]))} at ${place}`;
@@ -410,8 +449,8 @@ export function opText(op: RouteOp, current: GameRoute, wanted: RouteSpec): stri
       const before = findStep(current, op.stopId, op.stepId);
       return `Delete ${before === undefined ? 'step' : stepSummary(before)} at ${place}`;
     }
-    case 'order-steps':
-      return `Reorder the steps at ${place}`;
+    case 'move-step':
+      return `Move ${stepSummary(wanted.stops[op.stop].steps[op.step])} to step ${op.step + 1} at ${place}`;
     case 'loop':
       return op.on ? 'Turn Loop on' : 'Turn Loop off';
   }

@@ -69,6 +69,8 @@ import StopPool from '@src/features/XIT/ROUTE/StopPool.vue';
 import { shipOptions } from '@src/features/XIT/TRANSITS/ship-options';
 import { useTile } from '@src/hooks/use-tile';
 import { useXitParameters } from '@src/hooks/use-xit-parameters';
+import { request } from '@src/infrastructure/prun-api/data/request-hooks';
+import { shipRoutesStore } from '@src/infrastructure/prun-api/data/ship-routes';
 import { exchangesStore } from '@src/infrastructure/prun-api/data/exchanges';
 import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 import {
@@ -881,6 +883,10 @@ function onBuildRt(asNew = false) {
     return;
   }
   rtError.value = '';
+  // PREVIEW can list the changes only once the saved routes are in.
+  if (!asNew && rtLink.value !== undefined && !shipRoutesStore.routesFetched.value) {
+    request.savedRoutes();
+  }
   openRtExec(tile, pkg.pkg);
 }
 
@@ -1016,11 +1022,13 @@ function selectShip(event: Event) {
                 <th>Stop</th>
                 <th>Materials</th>
                 <th>Input</th>
-                <th
-                  colspan="2"
-                  data-tooltip="Ticked: the ship picks up this base's output. Unticked: it stays at the base."
-                  data-tooltip-position="bottom">
-                  Output
+                <th colspan="2">
+                  <!-- A tooltip on the cell itself would take it out of the table row. -->
+                  <span
+                    data-tooltip="Untick to leave the output at the base."
+                    data-tooltip-position="bottom">
+                    Output
+                  </span>
                 </th>
                 <th>Fuel</th>
                 <th :class="$style.fit">Advanced</th>

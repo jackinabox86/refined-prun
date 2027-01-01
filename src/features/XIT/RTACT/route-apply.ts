@@ -43,6 +43,7 @@ import {
   editorTitle,
   isShipmentStep,
   stepCommandLabel,
+  stepSummary,
   type RouteSpec,
   type RouteStop,
 } from '@src/features/XIT/RTACT/route-spec';
@@ -58,14 +59,18 @@ export type ApplyCtx = Pick<
 const GAME_WAIT_MS = 8000;
 // The game answers an edit in about 150 ms, so look often.
 const POLL_MS = 30;
+// A longer plan is left to PREVIEW, so the log stays readable. Each change is logged when done.
+const MAX_PLAN_LINES = 30;
 
 interface Run {
   ctx: ApplyCtx;
   tile: PrunTile;
   routeId: string;
   wanted: RouteSpec;
-  // "12/40: " ahead of each ACT status.
+  // "12 left: " ahead of each ACT status.
   progress: string;
+  // Steps this run added. They still hold the game's default values until they are saved.
+  added: Set<string>;
 }
 
 export function savedRoute(routeId: string): GameRoute | undefined {
@@ -130,8 +135,10 @@ export async function applyRoute(
     routeId,
     wanted: linkRoute(first, plan(first)),
     progress: '',
+    added: new Set(),
   };
-  for (const line of changeLines(first, run.wanted)) {
+  const lines = changeLines(first, run.wanted);
+  for (const line of lines.length > MAX_PLAN_LINES ? lines.slice(0, 1) : lines) {
     ctx.log.info(line);
   }
   for (;;) {
@@ -141,7 +148,10 @@ export async function applyRoute(
     if (op === undefined) {
       return;
     }
-    const text = opText(op, current, run.wanted);
+    const text =
+      op.kind === 'edit-step' && run.added.has(op.stepId)
+        ? `Save ${stepSummary(run.wanted.stops[op.stop].steps[op.step])}`
+        : opText(op, current, run.wanted);
     const left = routeClicks(ops, run.wanted);
     run.progress = `${left} left: `;
     await applyOp(run, op, text);
@@ -184,6 +194,11 @@ function stillDue(run: Run, op: RouteOp) {
   if (route === undefined) {
     return true;
   }
+  if (op.kind === 'move-stop' || op.kind === 'move-step') {
+    const list =
+      op.kind === 'move-stop' ? route.stops : route.stops.find(x => x.id === op.stopId)?.steps;
+    return list?.map(x => x.id).join() !== op.ids.join();
+  }
   const key = opKey(op);
   return routeOps(route, run.wanted).some(x => opKey(x) === key);
 }
@@ -218,7 +233,7 @@ async function showRoute(run: Run) {
 // Deletes and reorders: one press, no editor.
 async function pressOnce(
   run: Run,
-  op: Extract<RouteOp, { kind: 'delete-stop' | 'delete-step' | 'order-stops' | 'order-steps' }>,
+  op: Extract<RouteOp, { kind: 'delete-stop' | 'delete-step' | 'move-stop' | 'move-step' }>,
   text: string,
 ) {
   const { ctx, tile } = run;
@@ -239,21 +254,22 @@ async function pressOnce(
     }
     await showRoute(run);
     if (op.kind === 'delete-step' || op.kind === 'delete-stop') {
-      const button =
+      const button = await waitForButton(() =>
         op.kind === 'delete-step'
           ? findButton(findStepRow(tile.anchor, op.stopId, op.stepId), 'Delete step')
           : findButton(
               findWaypointRow(tile.anchor, op.stopId),
               'Delete waypoint',
               C.Waypoint.commandsWaypoint,
-            );
+            ),
+      );
       if (button === undefined) {
         return phaseFailed(`Could not find the row to delete: ${text}`);
       }
       await clickElement(button);
     } else {
       const reorder =
-        op.kind === 'order-steps'
+        op.kind === 'move-step'
           ? stepReorder(tile.anchor, op.stopId)
           : waypointReorder(tile.anchor);
       if (reorder === undefined) {
@@ -264,6 +280,12 @@ async function pressOnce(
     const done = await waitFor(() => !stillDue(run, op), GAME_WAIT_MS, POLL_MS);
     return done ? phaseOk(undefined) : phaseFailed(`The game did not confirm: ${text}`);
   });
+}
+
+// The route data arrives a moment before the page shows it, so a new row can still be missing.
+async function waitForButton(find: () => HTMLElement | undefined) {
+  await waitFor(() => find() !== undefined, 2000, POLL_MS);
+  return find();
 }
 
 function findButton(row: Element | undefined, label: string, within?: string) {
@@ -338,10 +360,8 @@ async function addStep(run: Run, op: Extract<RouteOp, { kind: 'add-step' }>, tex
   step.id = await retryOn(ctx, tile, async () => {
     if (added() === undefined) {
       await showRoute(run);
-      const button = findButton(
-        findWaypointRow(tile.anchor, op.stopId),
-        command,
-        C.Waypoint.commandsSteps,
+      const button = await waitForButton(() =>
+        findButton(findWaypointRow(tile.anchor, op.stopId), command, C.Waypoint.commandsSteps),
       );
       if (button === undefined) {
         return phaseFailed(`Could not find ${command} at ${wanted.stops[op.stop].query}`);
@@ -354,6 +374,7 @@ async function addStep(run: Run, op: Extract<RouteOp, { kind: 'add-step' }>, tex
       ? phaseFailed(`The game did not confirm: ${text}`)
       : phaseOk(found.id);
   });
+  run.added.add(step.id);
 }
 
 async function editStep(run: Run, op: Extract<RouteOp, { kind: 'edit-step' }>, text: string) {
@@ -416,7 +437,7 @@ async function editAndSave(run: Run, op: RouteOp, text: string, edit: Editing) {
   const { ctx, tile } = run;
   const prepare = async () => {
     await showRoute(run);
-    const button = edit.open();
+    const button = await waitForButton(edit.open);
     if (button === undefined) {
       throw new Error(`Could not find the Edit control: ${text}`);
     }

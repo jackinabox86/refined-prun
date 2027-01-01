@@ -62,8 +62,8 @@ export function rowButton(
 
 type Reorder = (movedId: string, ids: string[]) => void;
 
-// Dropping a dragged row ends in this call with the full new order, so any reorder of one list
-// is one server action. A content script cannot do the drag itself.
+// Dropping a dragged row ends in this call with the full new order. The server moves only the
+// named item to its place in that order and ignores every other difference.
 export function stepReorder(anchor: Element, stopId: string): Reorder | undefined {
   const row = findWaypointRow(anchor, stopId);
   const list = row === undefined ? undefined : _$(row, C.Steps.container);

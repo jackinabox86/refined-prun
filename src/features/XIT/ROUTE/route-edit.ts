@@ -24,6 +24,10 @@ export interface RouteDraft {
 
 export type StepKind = RouteStep['kind'];
 
+// Edits not in the game yet, by route id. RTEXEC takes over the ROUTEEDIT tile, so a run that is
+// cancelled halfway leaves the rest here for the next time the page opens.
+export const unappliedDrafts = new Map<string, RouteDraft>();
+
 let nextKey = 0;
 
 function newKey() {

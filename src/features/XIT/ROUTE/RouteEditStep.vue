@@ -44,9 +44,15 @@ function onRetain(event: Event) {
 }
 
 function onWait(event: Event) {
-  if (step.value.kind === 'wait') {
-    step.value.amount = Number((event.target as HTMLInputElement).value);
+  const input = event.target as HTMLInputElement;
+  if (step.value.kind !== 'wait') {
+    return;
   }
+  const amount = Number(input.value);
+  if (Number.isInteger(amount) && amount > 0) {
+    step.value.amount = amount;
+  }
+  input.value = String(step.value.amount);
 }
 </script>
 
