@@ -1081,6 +1081,14 @@ function selectShip(event: Event) {
                       placeholder="supply days, or RAT 120, DW 80, or none"
                       @change="onSupplyChange(stop, $event)" />
                   </label>
+                  <label :class="$style.cargoRow">
+                    <span>Steps</span>
+                    <input
+                      :class="$style.cargoInput"
+                      :value="(stop.steps ?? []).join(' | ')"
+                      placeholder="unload ALO all all | load DW 0 capacity retain 20"
+                      @change="onStepsChange(stop, $event)" />
+                  </label>
                   <div v-if="picksUp(stop)" :class="$style.cargoRow">
                     <span>Outputs</span>
                     <RadioItem
@@ -1092,14 +1100,6 @@ function selectShip(event: Event) {
                       PICK UP
                     </RadioItem>
                   </div>
-                  <label :class="$style.cargoRow">
-                    <span>Steps</span>
-                    <input
-                      :class="$style.cargoInput"
-                      :value="(stop.steps ?? []).join(' | ')"
-                      placeholder="unload ALO all all | load DW 0 capacity retain 20"
-                      @change="onStepsChange(stop, $event)" />
-                  </label>
                   <span v-if="cargoError" :class="$style.shareError">{{ cargoError }}</span>
                 </td>
               </tr>
