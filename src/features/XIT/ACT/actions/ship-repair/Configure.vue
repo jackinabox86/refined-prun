@@ -29,21 +29,20 @@ function toggle(id: string, selected: boolean | undefined) {
     <thead>
       <tr>
         <th>Ship</th>
-        <th>Condition</th>
         <th>Location</th>
+        <th>Condition</th>
         <th>Repair</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="{ ship, station } in rows" :key="ship.id">
         <td>{{ ship.name ?? ship.registration }}</td>
-        <td>{{ percent1(ship.condition) }}</td>
         <td>{{ getLocation(ship) }}</td>
+        <td>{{ percent1(ship.condition) }}</td>
         <td>
           <RadioItem
             v-if="station !== undefined"
             :model-value="config.ships?.includes(ship.id) ?? false"
-            horizontal
             @update:model-value="x => toggle(ship.id, x)">
             repair
           </RadioItem>
