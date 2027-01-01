@@ -37,6 +37,8 @@ export const DEFAULTS = {
   showFtlShips: true,
   showInFlightShips: true,
   showNotInFlightShips: true,
+  showOnRouteShips: true,
+  showOffRouteShips: true,
   hideReturningToCx: false,
   fuelAlertFilter: 'any' as FuelAlertFilter,
   layoutMode: 'cargo' as LayoutMode,
