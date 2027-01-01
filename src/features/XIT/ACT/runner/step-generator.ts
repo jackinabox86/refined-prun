@@ -73,7 +73,6 @@ export class StepGenerator {
           getMaterialGroup: async name => await this.getMaterialGroup(pkg, config, name),
           getMaterialGroupPrices: name => (name ? this.groupPrices.get(name) : undefined),
           getMaterialGroupPlanet: name => this.getMaterialGroupPlanet(pkg, config, name),
-          getMaterialGroupConfig: name => (name ? config.materialGroups[name] : undefined),
           state,
         });
       } catch (e) {

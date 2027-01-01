@@ -256,13 +256,12 @@ SKIP, or a self-skip from a reactive watcher) never resumes, and everything afte
 ### Ship Repairs at Exchanges
 
 `XIT SHIPREPAIRACT` (also the Repair column header in XIT FLT) lists the damaged ships at every
-exchange where the player has a warehouse. Nothing is ticked at first. Each exchange has its own
-`Ship Repair` group, a `CX Buy` on that exchange, and a `Ship Repair` action that emits one
-`SHP_REPAIR` step per ship. The action reads the player's picks through `getMaterialGroupConfig`,
-so the bill and the repair steps cover the same ships. A step skips its ship, with a warning, when
-no single store there holds the whole repair.
+exchange where the player has a warehouse, worst first regardless of exchange. Nothing is ticked at
+first. The run goes one exchange at a time: the `Ship Repair` action hands that exchange's bill to
+the regular `CX Buy` action, then emits one `SHP_REPAIR` step per ship. A step skips its ship, with
+a warning, when no single store there holds the whole repair.
 
-A group must not base `isValidConfig` on data the run changes. `ExecuteActionPackage` shows the
+An action must not base `isValidConfig` on data the run changes. `ExecuteActionPackage` shows the
 configuration again as soon as the config is invalid, even mid-run, and a repaired ship is no
 longer a valid pick.
 

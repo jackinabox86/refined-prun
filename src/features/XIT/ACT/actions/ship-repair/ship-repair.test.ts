@@ -5,10 +5,8 @@ import { ActionPackageConfig } from '@src/features/XIT/ACT/shared-types';
 import { Logger } from '@src/features/XIT/ACT/runner/logger';
 import { StepGenerator } from '@src/features/XIT/ACT/runner/step-generator';
 import { shipRepairPackage } from '@src/features/XIT/ACT/actions/ship-repair/ship-repair-package';
-import { getRepairableShips } from '@src/features/XIT/ACT/material-groups/ship-repair/bill';
-import '@src/features/XIT/ACT/actions/cx-buy/cx-buy';
+import { getRepairableShips } from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
 import '@src/features/XIT/ACT/actions/ship-repair/ship-repair-action';
-import '@src/features/XIT/ACT/material-groups/ship-repair/ship-repair';
 
 vi.mock('@src/infrastructure/shell/config', () => ({ default: {} }));
 vi.mock('@src/infrastructure/fio/cx', () => ({ getPrice: () => undefined }));
@@ -99,7 +97,7 @@ function seed(stock: Record<string, number>, cargo: Record<string, number> = {})
         ship('docked'),
         ship('intact', { condition: 1 }),
         ship('flying', { flightId: 'flight', address: null }),
-        ship('elsewhere', { address: station('BEN') }),
+        ship('elsewhere', { address: station('BEN'), condition: 0.85 }),
         ship('unhoused', { address: station('HUB') }),
       ],
     },
@@ -116,14 +114,12 @@ function seed(stock: Record<string, number>, cargo: Record<string, number> = {})
   });
 }
 
-async function generate(picks: Record<string, string[]>) {
+async function generate(ships?: string[]) {
   const log = vi.fn();
   const generator = new StepGenerator({ log: new Logger(log), onStatusChanged: () => {} });
   const config = {
-    materialGroups: Object.fromEntries(
-      Object.entries(picks).map(([station, ships]) => [station, { ships }]),
-    ),
-    actions: {},
+    materialGroups: {},
+    actions: { Repair: { ships } },
   } as unknown as ActionPackageConfig;
   const { steps, fail } = await generator.generateSteps(shipRepairPackage, config, false);
   return { steps, fail };
@@ -150,17 +146,17 @@ async function execute(shipId: string) {
 describe('ship repair at exchanges', () => {
   beforeEach(() => seed({}));
 
-  it('offers only damaged ships docked at the exchange, worst first', () => {
-    expect(getRepairableShips('ANT').map(x => x.id)).toEqual(['worn', 'docked']);
-  });
-
-  it('leaves out an exchange where the player has no warehouse', () => {
-    expect(getRepairableShips('HUB')).toEqual([]);
+  it('offers damaged ships at exchanges with a warehouse, worst first across exchanges', () => {
+    expect(getRepairableShips().map(x => [x.ship.id, x.station])).toEqual([
+      ['worn', 'ANT'],
+      ['elsewhere', 'BEN'],
+      ['docked', 'ANT'],
+    ]);
   });
 
   it('buys what the ANT warehouse lacks for all selected ships, then repairs each', async () => {
     seed({ LHP: 4, MFK: 24 });
-    const { steps, fail } = await generate({ ANT: ['worn', 'docked'] });
+    const { steps, fail } = await generate(['worn', 'docked']);
     expect(fail).toBe(false);
     expect(steps).toEqual([
       expect.objectContaining({ type: 'CXPO_BUY', exchange: 'AI1', ticker: 'LHP', amount: 6 }),
@@ -171,12 +167,12 @@ describe('ship repair at exchanges', () => {
 
   it('leaves out ships that are not selected or no longer qualify', async () => {
     seed({ LHP: 5, MFK: 12 });
-    const { steps } = await generate({ ANT: ['docked', 'intact', 'flying', 'elsewhere'] });
+    const { steps } = await generate(['docked', 'intact', 'flying', 'unhoused']);
     expect(steps).toEqual([{ type: 'SHP_REPAIR', shipId: 'docked' }]);
   });
 
-  it('buys for each ship on the exchange it is docked at', async () => {
-    const { steps } = await generate({ ANT: ['docked'], BEN: ['elsewhere'] });
+  it('finishes one exchange before the next, buying where each ship is docked', async () => {
+    const { steps } = await generate(['elsewhere', 'docked']);
     expect(steps).toEqual([
       expect.objectContaining({ type: 'CXPO_BUY', exchange: 'AI1', ticker: 'LHP', amount: 5 }),
       expect.objectContaining({ type: 'CXPO_BUY', exchange: 'AI1', ticker: 'MFK', amount: 12 }),
@@ -188,7 +184,7 @@ describe('ship repair at exchanges', () => {
   });
 
   it('repairs nothing until the player picks a ship', async () => {
-    expect(await generate({})).toEqual({ steps: [], fail: true });
+    expect(await generate()).toEqual({ steps: [], fail: true });
   });
 
   it('opens SHP when one store there holds the whole repair', async () => {

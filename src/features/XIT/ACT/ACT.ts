@@ -6,7 +6,6 @@ import './actions/cont-ship/cont-ship';
 import './actions/cont-trade/cont-trade';
 
 import './material-groups/repair/repair';
-import './material-groups/ship-repair/ship-repair';
 import './material-groups/resupply/resupply';
 import './material-groups/manual/manual';
 import './material-groups/paste/paste';

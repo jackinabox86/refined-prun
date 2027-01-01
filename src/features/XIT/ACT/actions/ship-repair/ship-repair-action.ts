@@ -1,18 +1,48 @@
+import '@src/features/XIT/ACT/actions/cx-buy/cx-buy';
+
 import { act } from '@src/features/XIT/ACT/act-registry';
 import Edit from '@src/features/XIT/ACT/actions/ship-repair/Edit.vue';
+import Configure from '@src/features/XIT/ACT/actions/ship-repair/Configure.vue';
+import { Config } from '@src/features/XIT/ACT/actions/ship-repair/config';
 import { SHP_REPAIR } from '@src/features/XIT/ACT/action-steps/SHP_REPAIR';
-import { Config } from '@src/features/XIT/ACT/material-groups/ship-repair/config';
-import { getSelectedShips } from '@src/features/XIT/ACT/material-groups/ship-repair/bill';
+import { AssertFn } from '@src/features/XIT/ACT/shared-types';
+import {
+  computeShipRepairBill,
+  getRepairableShips,
+  shipRepairExchanges,
+} from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
 
-act.addAction({
+act.addAction<Config>({
   type: 'Ship Repair',
-  shortDescription: 'Repair the ships of a Ship Repair material group',
-  description: action => (action.group ? `Repair the ships of group [${action.group}]` : '--'),
+  shortDescription: 'Buy repair materials and repair ships docked at exchanges',
+  description: () => 'Repair ships docked at exchanges',
   editComponent: Edit,
-  generateSteps: async ({ data, getMaterialGroupConfig, getMaterialGroupPlanet, emitStep }) => {
-    const config = getMaterialGroupConfig(data.group) as Config | undefined;
-    for (const ship of getSelectedShips(getMaterialGroupPlanet(data.group), config?.ships)) {
-      emitStep(SHP_REPAIR({ shipId: ship.id }));
+  configureComponent: Configure,
+  // There is no isValidConfig on the ship picks: the run repairs those ships, so a check on
+  // them would turn invalid mid-run and bring the configuration back over the log.
+  needsConfigure: () => getRepairableShips().length > 0,
+  generateSteps: async ctx => {
+    const assert: AssertFn = ctx.assert;
+    const picked = getRepairableShips().filter(x => ctx.config.ships?.includes(x.ship.id));
+    assert(picked.length > 0, 'No ships to repair are selected');
+
+    // The player picks by condition, but the run finishes one exchange before the next.
+    for (const { station, exchange } of shipRepairExchanges) {
+      const ships = picked.filter(x => x.station === station).map(x => x.ship);
+      if (ships.length === 0) {
+        continue;
+      }
+      // The buy is a regular CX Buy, so its settings, warnings and route stock holds apply.
+      await act.getActionInfo('CX Buy')!.generateSteps({
+        ...ctx,
+        data: { type: 'CX Buy', group: `${station} repairs`, exchange, useCXInv: true },
+        config: {},
+        getMaterialGroup: async () => computeShipRepairBill(ships),
+        getMaterialGroupPrices: () => undefined,
+      });
+      for (const ship of ships) {
+        ctx.emitStep(SHP_REPAIR({ shipId: ship.id }));
+      }
     }
   },
 });

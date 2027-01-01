@@ -2,7 +2,7 @@ import { act } from '@src/features/XIT/ACT/act-registry';
 import { shipsStore } from '@src/infrastructure/prun-api/data/ships';
 import { AssertFn } from '@src/features/XIT/ACT/shared-types';
 import { findButton, pollUntil } from '@src/features/XIT/ACT/action-steps/cont-utils';
-import { hasRepairMaterials } from '@src/features/XIT/ACT/material-groups/ship-repair/bill';
+import { hasRepairMaterials } from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
 import { percent1 } from '@src/utils/format';
 import { clickElement } from '@src/util';
 
