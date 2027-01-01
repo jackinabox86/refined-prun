@@ -50,6 +50,7 @@ import {
   resolveFltLocationFilter,
   shipMatchesLocationFilter,
 } from './location-filter';
+import { shipMatchesRouteFilter } from './route-filter';
 import { fltRepairCommand, fltRouteCommand, fltShipNameCommand } from './ship-commands';
 import {
   getFltRouteProblemColor,
@@ -97,6 +98,8 @@ const showStlShips = useTileState('showStlShips', DEFAULTS.showStlShips);
 const showFtlShips = useTileState('showFtlShips', DEFAULTS.showFtlShips);
 const showInFlightShips = useTileState('showInFlightShips', DEFAULTS.showInFlightShips);
 const showNotInFlightShips = useTileState('showNotInFlightShips', DEFAULTS.showNotInFlightShips);
+const showOnRouteShips = useTileState('showOnRouteShips', DEFAULTS.showOnRouteShips);
+const showOffRouteShips = useTileState('showOffRouteShips', DEFAULTS.showOffRouteShips);
 const hideReturningToCx = useTileState('hideReturningToCx', DEFAULTS.hideReturningToCx);
 const inventorySizeFilters = useTileState<string[]>('inventorySizeFilters', []);
 const shipClassFilters = useTileState<string[]>('shipClassFilters', []);
@@ -395,6 +398,12 @@ const filteredRows = computed(() => {
     return undefined;
   }
 
+  const routeFilter = {
+    showOnRoute: showOnRouteShips.value,
+    showOffRoute: showOffRouteShips.value,
+    routesLoaded: shipRoutesStore.fetched.value,
+  };
+
   return source.filter(x => {
     if (parameters.length > 0) {
       const filter = locationFilter.value;
@@ -416,6 +425,9 @@ const filteredRows = computed(() => {
       return false;
     }
     if (!showNotInFlightShips.value && !x.inFlight) {
+      return false;
+    }
+    if (!shipMatchesRouteFilter(routeExecution(x.ship.id) !== undefined, routeFilter)) {
       return false;
     }
     if (hideReturningToCx.value && x.isReturningToCx) {
@@ -509,6 +521,7 @@ const activeFilterCount = computed(() => {
   return [
     !showStlShips.value || !showFtlShips.value,
     !showInFlightShips.value || !showNotInFlightShips.value,
+    !showOnRouteShips.value || !showOffRouteShips.value,
     inventorySizeFilters.value.length > 0,
     hideReturningToCx.value,
     shipClassFilters.value.length > 0,
@@ -864,6 +877,8 @@ function clearFilters() {
   showFtlShips.value = DEFAULTS.showFtlShips;
   showInFlightShips.value = DEFAULTS.showInFlightShips;
   showNotInFlightShips.value = DEFAULTS.showNotInFlightShips;
+  showOnRouteShips.value = DEFAULTS.showOnRouteShips;
+  showOffRouteShips.value = DEFAULTS.showOffRouteShips;
   hideReturningToCx.value = DEFAULTS.hideReturningToCx;
   inventorySizeFilters.value = [];
   shipClassFilters.value = [];
@@ -1002,6 +1017,14 @@ function getCargoState(cargoRatio: number) {
         <div :class="C.ComExOrdersPanel.filter">
           <RadioItem v-model="showInFlightShips" horizontal>IN FLIGHT</RadioItem>
           <RadioItem v-model="showNotInFlightShips" horizontal>DOCKED</RadioItem>
+        </div>
+      </div>
+
+      <div :class="$style.filterGroup">
+        <div :class="$style.filterTitle">Route assignment</div>
+        <div :class="C.ComExOrdersPanel.filter">
+          <RadioItem v-model="showOnRouteShips" horizontal>ON ROUTE</RadioItem>
+          <RadioItem v-model="showOffRouteShips" horizontal>NO ROUTE</RadioItem>
         </div>
       </div>
 
