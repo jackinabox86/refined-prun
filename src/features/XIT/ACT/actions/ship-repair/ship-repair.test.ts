@@ -5,7 +5,7 @@ import { ActionPackageConfig } from '@src/features/XIT/ACT/shared-types';
 import { Logger } from '@src/features/XIT/ACT/runner/logger';
 import { StepGenerator } from '@src/features/XIT/ACT/runner/step-generator';
 import { shipRepairPackage } from '@src/features/XIT/ACT/actions/ship-repair/ship-repair-package';
-import { getRepairableShips } from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
+import { getShipRows } from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
 import '@src/features/XIT/ACT/actions/ship-repair/ship-repair-action';
 
 vi.mock('@src/infrastructure/shell/config', () => ({ default: {} }));
@@ -96,7 +96,7 @@ function seed(stock: Record<string, number>, cargo: Record<string, number> = {})
         ship('worn', { condition: 0.8 }),
         ship('docked'),
         ship('intact', { condition: 1 }),
-        ship('flying', { flightId: 'flight', address: null }),
+        ship('flying', { flightId: 'flight' }),
         ship('elsewhere', { address: station('BEN'), condition: 0.85 }),
         ship('unhoused', { address: station('HUB') }),
       ],
@@ -146,11 +146,15 @@ async function execute(shipId: string) {
 describe('ship repair at exchanges', () => {
   beforeEach(() => seed({}));
 
-  it('offers damaged ships at exchanges with a warehouse, worst first across exchanges', () => {
-    expect(getRepairableShips().map(x => [x.ship.id, x.station])).toEqual([
+  it('lists every ship worst first and offers a repair only where one can run', () => {
+    expect(getShipRows().map(x => [x.ship.id, x.station])).toEqual([
       ['worn', 'ANT'],
       ['elsewhere', 'BEN'],
       ['docked', 'ANT'],
+      ['flying', undefined],
+      // There is no warehouse at HUB.
+      ['unhoused', undefined],
+      ['intact', undefined],
     ]);
   });
 

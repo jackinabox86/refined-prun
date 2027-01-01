@@ -8,7 +8,7 @@ import { SHP_REPAIR } from '@src/features/XIT/ACT/action-steps/SHP_REPAIR';
 import { AssertFn } from '@src/features/XIT/ACT/shared-types';
 import {
   computeShipRepairBill,
-  getRepairableShips,
+  getShipRows,
   shipRepairExchanges,
 } from '@src/features/XIT/ACT/actions/ship-repair/repairable-ships';
 
@@ -18,12 +18,15 @@ act.addAction<Config>({
   description: () => 'Repair ships docked at exchanges',
   editComponent: Edit,
   configureComponent: Configure,
+  configureTitle: 'Select ships for repair',
   // There is no isValidConfig on the ship picks: the run repairs those ships, so a check on
   // them would turn invalid mid-run and bring the configuration back over the log.
-  needsConfigure: () => getRepairableShips().length > 0,
+  needsConfigure: () => getShipRows().length > 0,
   generateSteps: async ctx => {
     const assert: AssertFn = ctx.assert;
-    const picked = getRepairableShips().filter(x => ctx.config.ships?.includes(x.ship.id));
+    const picked = getShipRows().filter(
+      x => x.station !== undefined && ctx.config.ships?.includes(x.ship.id),
+    );
     assert(picked.length > 0, 'No ships to repair are selected');
 
     // The player picks by condition, but the run finishes one exchange before the next.

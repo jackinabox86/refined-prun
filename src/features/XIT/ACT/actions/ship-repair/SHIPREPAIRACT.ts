@@ -7,4 +7,5 @@ xit.add({
   name: 'REPAIR SHIPS AT EXCHANGES',
   description: 'Buys missing materials and repairs the ships you pick at any exchange.',
   component: () => ShipRepairActWindow,
+  bufferSize: [450, 450],
 });

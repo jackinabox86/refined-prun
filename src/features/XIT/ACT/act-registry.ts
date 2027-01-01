@@ -38,6 +38,8 @@ interface ActionInfo<TConfig> {
   description: (data: UserData.ActionData, config?: TConfig) => string;
   editComponent: Component;
   configureComponent?: Component;
+  // Replaces the generic heading and prompt of the configuration pane.
+  configureTitle?: string;
   needsConfigure?: (data: UserData.ActionData) => boolean;
   isValidConfig?: (data: UserData.ActionData, config: TConfig) => boolean;
   generateSteps: (ctx: ActionStepGenerateContext<TConfig>) => Promise<void>;

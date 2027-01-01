@@ -255,9 +255,9 @@ SKIP, or a self-skip from a reactive watcher) never resumes, and everything afte
 
 ### Ship Repairs at Exchanges
 
-`XIT SHIPREPAIRACT` (also the Repair column header in XIT FLT) lists the damaged ships at every
-exchange where the player has a warehouse, worst first regardless of exchange. Nothing is ticked at
-first. The run goes one exchange at a time: the `Ship Repair` action hands that exchange's bill to
+`XIT SHIPREPAIRACT` (also the Repair column header in XIT FLT) lists every ship with its
+condition and location, worst first. Only a damaged ship at an exchange where the player has a
+warehouse gets a repair toggle. Nothing is ticked at first. The run goes one exchange at a time: the `Ship Repair` action hands that exchange's bill to
 the regular `CX Buy` action, then emits one `SHP_REPAIR` step per ship. A step skips its ship, with
 a warning, when no single store there holds the whole repair.
 

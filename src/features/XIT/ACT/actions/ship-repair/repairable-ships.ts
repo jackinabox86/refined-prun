@@ -16,26 +16,26 @@ export const shipRepairExchanges = [
 // The stores the game looks in for repair materials.
 const repairStoreTypes = ['STORE', 'SHIP_STORE', 'WAREHOUSE_STORE'];
 
-// Damaged ships docked at an exchange, worst first across all exchanges.
-export function getRepairableShips() {
-  return shipRepairExchanges
-    .flatMap(({ station }) => getShipsAt(station).map(ship => ({ ship, station })))
+// Every ship, worst first wherever it is. The station is set only on ships that can be
+// repaired now.
+export function getShipRows() {
+  return (shipsStore.all.value ?? [])
+    .map(ship => ({ ship, station: getRepairStation(ship) }))
     .sort((a, b) => a.ship.condition - b.ship.condition);
 }
 
 // An undamaged ship still lists repair materials (a fixed MFK and FLP charge),
 // so the condition decides whether there is anything to repair.
-function getShipsAt(station: string) {
-  // A repair cannot use what is bought at an exchange where the player has no warehouse.
-  if (warehousesStore.getByEntityNaturalId(station) === undefined) {
-    return [];
+function getRepairStation(ship: PrunApi.Ship) {
+  if (ship.flightId !== null || ship.condition >= 1) {
+    return undefined;
   }
-  return (shipsStore.all.value ?? []).filter(
-    x =>
-      x.flightId === null &&
-      x.condition < 1 &&
-      getEntityNaturalIdFromAddress(x.address) === station,
-  );
+  const naturalId = getEntityNaturalIdFromAddress(ship.address);
+  // A repair cannot use what is bought at an exchange where the player has no warehouse.
+  if (warehousesStore.getByEntityNaturalId(naturalId) === undefined) {
+    return undefined;
+  }
+  return shipRepairExchanges.find(x => x.station === naturalId)?.station;
 }
 
 export function computeShipRepairBill(ships: PrunApi.Ship[]) {
