@@ -41,7 +41,7 @@ function afterExecute() {
     <div v-if="pkg.actions.length === 0">
       No exchange origin has a running route lap within the resupply days.
     </div>
-    <ExecuteActionPackage v-else :pkg="pkg" :after-execute="afterExecute" />
+    <ExecuteActionPackage v-else :pkg="pkg" :after-execute="afterExecute" :class="$style.package" />
   </div>
 </template>
 
@@ -55,5 +55,10 @@ function afterExecute() {
 .logBar {
   flex-shrink: 0;
   justify-content: flex-end;
+}
+
+/* Without this, a long log keeps the package at full height and pushes ACT out of the tile. */
+.package {
+  min-height: 0;
 }
 </style>

@@ -525,6 +525,10 @@ runs) mirrors its layout: a `height: 100%` flex-column root; a main pane with
 justify-content: flex-start`. The flex-grow pane is what pins the action bar to the
 window's bottom edge (see `GovBurnActWindow.vue`).
 
+A host that puts anything beside `ExecuteActionPackage` in a flex column must give the package
+`min-height: 0` (see `RestockWindow.vue`). Without it the package does not shrink once the log is
+long, and its ACT button leaves the tile.
+
 ### Invisible FontAwesome glyphs in templates
 
 Icon buttons like the clear-✕ (`<PrunButton :class="[fa.solid, ...]">{{ '' }}</PrunButton>`
