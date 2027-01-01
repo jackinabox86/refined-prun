@@ -201,7 +201,30 @@ describe('route import', () => {
     expect(result.route.stops[3]).toEqual(phobos);
   });
 
+  it('carries noPickup and drops it when off', () => {
+    const route = saved();
+    route.stops[1] = { ...deimos, noPickup: true };
+    route.stops[3] = { ...phobos, noPickup: false };
+    const json = exportRoute(route);
+    expect(json.stops[1]).toEqual({ ...deimos, noPickup: true });
+    expect(json.stops[3]).toEqual(phobos);
+    const result = importRoute(JSON.stringify(json));
+    if (!result.ok) {
+      throw new Error(result.error);
+    }
+    expect(result.route.stops[1]).toEqual({ ...deimos, noPickup: true });
+    expect(result.route.stops[3]).toEqual(phobos);
+  });
+
   it.each([
+    [
+      '{"stops":[{"kind":"cx","id":"AI1","noPickup":true}]}',
+      'Stop 1 (AI1): noPickup is for bases only.',
+    ],
+    [
+      '{"stops":[{"kind":"base","id":"ZV-759c","noPickup":"yes"}]}',
+      'Stop 1 (ZV-759c): noPickup must be true or false.',
+    ],
     [
       '{"stops":[{"kind":"cx","id":"AI1","supply":{"RAT":5}}]}',
       'Stop 1 (AI1): supply is for bases only. Use steps on an exchange.',

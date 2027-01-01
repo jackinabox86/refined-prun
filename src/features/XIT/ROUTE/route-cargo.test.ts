@@ -11,7 +11,12 @@ import {
   parseSupplyText,
   splitStepsText,
 } from '@src/features/XIT/ROUTE/route-cargo';
-import { routeBaseBills } from '@src/features/XIT/ROUTE/route-load';
+import {
+  departureBill,
+  planOriginSegments,
+  routeBaseBills,
+  type RouteStopInput,
+} from '@src/features/XIT/ROUTE/route-load';
 import { buildRouteSpec, type RouteBuildInput } from '@src/features/XIT/ROUTE/route-rt';
 import { dispatch } from '@src/infrastructure/prun-api/data/api-messages';
 import { request } from '@src/infrastructure/prun-api/data/request-hooks';
@@ -138,6 +143,65 @@ describe('per-base materials filter', () => {
     );
     expect(setDelivery?.map(x => x.bill)).toEqual([{ DW: 9 }]);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('output pickup', () => {
+  function plan(noPickup: boolean | undefined) {
+    dispatch({
+      type: 'SITE_SITES',
+      data: { sites: [site('site-1', 'ZV-759c'), site('site-2', 'ZV-194a')] },
+    });
+    // The first base makes the DW that the second one is sent.
+    vi.spyOn(burn, 'getPlanetBurn').mockImplementation(
+      siteId =>
+        ({
+          burn:
+            siteId === 'site-1'
+              ? { DW: { dailyAmount: 10, input: 0, workforce: 0, production: 10 } }
+              : {},
+        }) as never,
+    );
+    const stops: RouteStopInput[] = [
+      { kind: 'cx', id: 'AI1' },
+      { kind: 'base', id: 'ZV-759c', supply: { RAT: 5 }, noPickup },
+      { kind: 'base', id: 'ZV-194a', supply: { DW: 30 } },
+    ];
+    const hold = { weightCapacity: 500, volumeCapacity: 500 } as PrunApi.Store;
+    const segment = planOriginSegments(stops, 7, [], hold, true)![0]!;
+    const built = buildRouteSpec({
+      stops,
+      loop: true,
+      bills: segment.bases.map(x => ({ id: x.naturalId, bill: x.bill })),
+      sourced: segment.plan.sourced,
+      loadedByStop: segment.plan.loadedByStop,
+      refuelStl: [],
+      refuelFtl: [],
+    });
+    if (!built.ok) {
+      throw new Error(built.error);
+    }
+    return {
+      outputs: segment.plan.loadedByStop.get('ZV-759c'),
+      departure: departureBill(segment.bases, segment.plan.sourced, segment.plan.departureExtra),
+      loads: built.spec.stops[1]!.steps.filter(x => x.kind === 'load').map(x => x.ticker),
+    };
+  }
+
+  it('picks up outputs and supplies a later base by default', () => {
+    expect(plan(undefined)).toEqual({
+      outputs: { DW: 70 },
+      departure: { RAT: 5 },
+      loads: ['RAT', 'DW'],
+    });
+  });
+
+  it('leaves outputs on the base, so the origin supplies the later base', () => {
+    expect(plan(true)).toEqual({
+      outputs: {},
+      departure: { RAT: 5, DW: 30 },
+      loads: ['RAT'],
+    });
   });
 });
 

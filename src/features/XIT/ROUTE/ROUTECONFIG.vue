@@ -718,7 +718,17 @@ const cargoKey = ref<string | undefined>(undefined);
 const cargoError = ref('');
 
 function hasCargo(stop: UserData.ShippingRouteStop) {
-  return stop.supply !== undefined || (stop.steps?.length ?? 0) > 0;
+  return stop.supply !== undefined || stop.noPickup === true || (stop.steps?.length ?? 0) > 0;
+}
+
+// The origin is where the ship brings outputs home, so it has no pickup to turn off.
+function picksUp(stop: UserData.ShippingRouteStop) {
+  return stop.kind === 'base' && stop.id !== route.value?.stops[0]?.id;
+}
+
+function setPickup(stop: UserData.ShippingRouteStop, on: boolean | undefined) {
+  // Absent means pick up, so only the opt-out is saved.
+  stop.noPickup = on === true ? undefined : true;
 }
 
 // Same labels and values as XIT DISPATCH's Materials dropdown.
@@ -1071,6 +1081,17 @@ function selectShip(event: Event) {
                       placeholder="supply days, or RAT 120, DW 80, or none"
                       @change="onSupplyChange(stop, $event)" />
                   </label>
+                  <div v-if="picksUp(stop)" :class="$style.cargoRow">
+                    <span>Outputs</span>
+                    <RadioItem
+                      :model-value="stop.noPickup !== true"
+                      horizontal
+                      data-tooltip="Off leaves this base's outputs there. The route only delivers."
+                      data-tooltip-position="right"
+                      @update:model-value="setPickup(stop, $event)">
+                      PICK UP
+                    </RadioItem>
+                  </div>
                   <label :class="$style.cargoRow">
                     <span>Steps</span>
                     <input
