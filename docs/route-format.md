@@ -74,6 +74,7 @@ full day of workforce consumables, even when the supply days are under 1.
 | `id`             | string                                 | Exchange code (`AI1`, `NC1`) or planet natural id (`ZV-759c`). Exchange codes are upper-cased; planet ids keep their case. |
 | `supply`         | object, bases only                     | A set delivery in place of the supply-days bill. See [Set deliveries](#set-deliveries).                                 |
 | `materialFilter` | `"Workforce"` or `"Production"`, bases | Same All / Workforce / Production filter as XIT DISPATCH. Omitted means All. Ignored when `supply` is set.              |
+| `collectOutput`  | `true` / `false`, bases                | `false` leaves the base's output there, so the plan neither picks it up nor supplies other stops from it. Omitted means `true`. |
 | `steps`          | list of strings                        | Extra steps at this stop. See [Stop steps](#stop-steps).                                                                |
 
 Rules:

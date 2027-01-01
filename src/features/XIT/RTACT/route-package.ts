@@ -9,6 +9,8 @@ export function buildRouteconfigPackage(
   shipId: string,
   routeName: string,
   configRouteId?: string,
+  // An existing game route to edit in place. Absent builds a new one.
+  editRtId?: string,
 ): StagingPackageResult {
   const blocked = rtRunBlock(hostname);
   if (blocked !== undefined) {
@@ -27,10 +29,40 @@ export function buildRouteconfigPackage(
       actions: [
         {
           type: 'Staging RT',
-          name: 'Build route',
+          name: editRtId === undefined ? 'Build route' : 'Edit route',
+          routeId: editRtId,
+          routeEdit: editRtId === undefined ? undefined : true,
           routePayload: JSON.stringify(spec),
           shipId: ship.length > 0 ? ship : undefined,
           configRouteId,
+        },
+      ],
+    },
+  };
+}
+
+// Hands an edited game route from XIT ROUTEEDIT to the RT runner.
+export function buildRouteEditPackage(
+  hostname: string,
+  rtId: string,
+  spec: RouteSpec,
+): StagingPackageResult {
+  const blocked = rtRunBlock(hostname);
+  if (blocked !== undefined) {
+    return { ok: false, error: blocked };
+  }
+  return {
+    ok: true,
+    pkg: {
+      global: { name: `RT ${rtId}` },
+      groups: [],
+      actions: [
+        {
+          type: 'Staging RT',
+          name: 'Edit route',
+          routeId: rtId,
+          routeEdit: true,
+          routePayload: JSON.stringify(spec),
         },
       ],
     },

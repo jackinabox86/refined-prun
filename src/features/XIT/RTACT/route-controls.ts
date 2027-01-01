@@ -93,36 +93,6 @@ export function assertEditorClick(label: string): void {
   }
 }
 
-// Header edit-count is index 0. The waypoint block is the first ancestor whose
-// step-pencil count is higher. A later ancestor (the whole list) is not used.
-export function blockIndex(editCounts: number[]): number {
-  const header = editCounts[0] ?? 0;
-  for (let i = 1; i < editCounts.length; i++) {
-    if (editCounts[i] > header) {
-      return i;
-    }
-  }
-  return 0;
-}
-
-export function waypointNeedles(query: string, canonical: string, stationName?: string): string[] {
-  const seen = new Set<string>();
-  const needles: string[] = [];
-  for (const part of [canonical, query, stationName]) {
-    const value = part?.trim() ?? '';
-    if (value.length === 0) {
-      continue;
-    }
-    const key = value.toLowerCase();
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    needles.push(value);
-  }
-  return needles;
-}
-
 // The route settings row renders the word Loop on the row and again on the switch.
 export function isRouteLoopText(text: string): boolean {
   const value = text.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -162,14 +132,6 @@ export function waypointFieldIndex(fields: ScreenBox[], buttons: ScreenBox[]): n
     }
   }
   return best;
-}
-
-export function isStepEditLabel(label: string): boolean {
-  const value = label.trim().toLowerCase();
-  if (value.length === 0 || value.includes('delete') || value.includes('waypoint')) {
-    return false;
-  }
-  return value === 'edit' || value === 'edit step';
 }
 
 // Word-boundary match, then a substring match. No match returns undefined
@@ -331,35 +293,4 @@ export function freeShipLabels(rows: readonly (readonly string[])[]): string[] {
     labels.push(label);
   }
   return labels;
-}
-
-// Node.compareDocumentPosition bits.
-const DOCUMENT_POSITION_CONTAINS = 8;
-const DOCUMENT_POSITION_FOLLOWING = 4;
-const DOCUMENT_POSITION_CONTAINED_BY = 16;
-
-interface PositionedNode<T> {
-  isConnected: boolean;
-  compareDocumentPosition(other: T): number;
-}
-
-// A later origin visit has the same name as the first waypoint, so a name match is found
-// before ADD WAYPOINT has added it. The new waypoint is the last one, so it counts only once
-// the match comes after the one seen before the click. Steps added sooner land on the
-// earlier visit.
-export function isNewWaypointScope<T extends PositionedNode<T>>(
-  previous: T | undefined,
-  scope: T | undefined,
-): boolean {
-  if (scope === undefined) {
-    return false;
-  }
-  if (previous === undefined || !previous.isConnected) {
-    return true;
-  }
-  const position = previous.compareDocumentPosition(scope);
-  return (
-    (position & DOCUMENT_POSITION_FOLLOWING) !== 0 &&
-    (position & (DOCUMENT_POSITION_CONTAINS | DOCUMENT_POSITION_CONTAINED_BY)) === 0
-  );
 }

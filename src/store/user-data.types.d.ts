@@ -116,6 +116,8 @@ declare namespace UserData {
     shipId?: string;
     // ROUTECONFIG route id, so a built game route can be assigned later.
     configRouteId?: string;
+    // True: change the game route in routeId until it matches routePayload. Absent: add to it.
+    routeEdit?: boolean;
 
     origin?: string;
     dest?: string;
@@ -291,6 +293,8 @@ declare namespace UserData {
     // Same All / Workforce / Production filter as XIT DISPATCH. Absent means All.
     // Bases only; ignored on a set delivery.
     materialFilter?: 'All' | 'Workforce' | 'Production';
+    // False: the ship does not pick up this base's output. Absent means it does. Bases only.
+    collectOutput?: boolean;
     // Extra steps run at this stop after the planned ones, in the XIT RTACT text
     // syntax ("load RAT 0 capacity retain 120"). Not part of the load plan.
     steps?: string[];

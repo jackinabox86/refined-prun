@@ -35,6 +35,8 @@ export interface RouteStopInput {
   supply?: Record<string, number>;
   // Absent means All, same default as XIT DISPATCH.
   materialFilter?: MaterialFilter;
+  // False leaves the base's output there. Absent means the ship picks it up.
+  collectOutput?: boolean;
 }
 
 // Undefined means a base is missing burn data, same gate as DISPATCH fit.
@@ -127,6 +129,9 @@ export function planOriginSegments(
   const groups = segments.length > 0 ? segments : [stops];
   let offset = 0;
   const planned: OriginSegmentPlan[] = [];
+  const keepOutput = new Set(
+    stops.filter(stop => stop.collectOutput === false).map(stop => stop.id),
+  );
   for (let i = 0; i < groups.length; i++) {
     const segment = groups[i] ?? [];
     const slice = fuel.slice(offset, offset + segment.length);
@@ -142,7 +147,7 @@ export function planOriginSegments(
     planned.push({
       originIndex: offset,
       bases,
-      plan: planRouteLoads(bases, cargo, returnsHome),
+      plan: planRouteLoads(bases, cargo, returnsHome, keepOutput),
     });
     offset += segment.length;
   }
@@ -153,13 +158,17 @@ export function planRouteLoads(
   bases: MilkRunBase[],
   cargo: PrunApi.Store,
   returnsHome = false,
+  // Bases whose output stays there: nothing to pick up, and nothing to supply other stops.
+  keepOutput: ReadonlySet<string> = new Set(),
 ): MilkRunResult {
   const stops = bases.map(base => {
     const dailyAmount = baseDailyAmount(base.site.siteId) ?? {};
     // Pick-ups come from what the base produces over the route's days, not
     // from today's stock, so the plan holds for every later cycle. takeableAmount
     // holds 1 unit back at the source; the route takes the whole output, so add it.
-    const storeQty = expectedOutputQty(dailyAmount, base.days);
+    const storeQty = keepOutput.has(base.naturalId)
+      ? {}
+      : expectedOutputQty(dailyAmount, base.days);
     for (const ticker of Object.keys(storeQty)) {
       storeQty[ticker] = (storeQty[ticker] ?? 0) + 1;
     }

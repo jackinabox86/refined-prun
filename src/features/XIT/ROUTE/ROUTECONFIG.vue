@@ -16,7 +16,7 @@ import { fitLimitText } from '@src/features/XIT/ROUTE/route-fit-limit';
 import { buildRouteSpec, type RouteBuildStop } from '@src/features/XIT/ROUTE/route-rt';
 import { setRouteBlock } from '@src/features/XIT/ROUTE/set-route-gate';
 import { buildRouteconfigPackage } from '@src/features/XIT/RTACT/route-package';
-import { stagedRtRoute } from '@src/features/XIT/RTACT/staged';
+import { openRtExec } from '@src/features/XIT/RTACT/open-rtexec';
 import type { WaitUnit } from '@src/features/XIT/RTACT/route-spec';
 import {
   formatFuelCell,
@@ -69,16 +69,13 @@ import StopPool from '@src/features/XIT/ROUTE/StopPool.vue';
 import { shipOptions } from '@src/features/XIT/TRANSITS/ship-options';
 import { useTile } from '@src/hooks/use-tile';
 import { useXitParameters } from '@src/hooks/use-xit-parameters';
-import { UI_TILES_CHANGE_COMMAND } from '@src/infrastructure/prun-api/client-messages';
-import { dispatchClientPrunMessage } from '@src/infrastructure/prun-api/prun-api-listener';
 import { exchangesStore } from '@src/infrastructure/prun-api/data/exchanges';
 import { sitesStore } from '@src/infrastructure/prun-api/data/sites';
 import {
   getEntityNameFromAddress,
   getEntityNaturalIdFromAddress,
 } from '@src/infrastructure/prun-api/data/addresses';
-import { setBufferSize, showBuffer } from '@src/infrastructure/prun-ui/buffers';
-import { RT_ACT_PANE_WIDTH } from '@src/features/XIT/RTACT/rt-stage-layout';
+import { showBuffer } from '@src/infrastructure/prun-ui/buffers';
 import { vDraggable } from 'vue-draggable-plus';
 import { fixed0 } from '@src/utils/format';
 
@@ -736,6 +733,11 @@ function setMaterialFilter(stop: UserData.ShippingRouteStop, value: string) {
   stop.materialFilter = value === 'All' ? undefined : value;
 }
 
+function setCollectOutput(stop: UserData.ShippingRouteStop, event: Event) {
+  // Absent means the ship picks the output up, so only the opt-out is kept.
+  stop.collectOutput = (event.target as HTMLInputElement).checked ? undefined : false;
+}
+
 function toggleCargo(stop: UserData.ShippingRouteStop) {
   const key = stopInstanceKey(stop);
   cargoKey.value = cargoKey.value === key ? undefined : key;
@@ -856,7 +858,8 @@ function routeSpecForRt() {
   return built.spec;
 }
 
-function onBuildRt() {
+// Edits the linked game route in place. BUILD NEW, or a route with no link, builds another one.
+function onBuildRt(asNew = false) {
   const current = route.value;
   if (current === undefined || !canBuildRt.value) {
     return;
@@ -871,29 +874,14 @@ function onBuildRt() {
     current.ship ?? '',
     current.name,
     current.id,
+    asNew ? undefined : rtLink.value,
   );
   if (!pkg.ok) {
     rtError.value = pkg.error;
     return;
   }
   rtError.value = '';
-  stagedRtRoute.value = { pkg: pkg.pkg };
-  if (!dispatchClientPrunMessage(UI_TILES_CHANGE_COMMAND(tile.id, null))) {
-    showBuffer('XIT RTEXEC');
-    return;
-  }
-  // RTEXEC takes over this window, and the runner's split adds a pane to its width.
-  // Start from the log pane's width instead of the much wider ROUTECONFIG table, and keep
-  // this window's height: the RT stage grows it only once the RT tile is in.
-  if (tile.container.classList.contains(C.Window.body)) {
-    const height = parseInt(tile.container.style.height, 10);
-    setBufferSize(
-      tile.id,
-      RT_ACT_PANE_WIDTH,
-      Number.isNaN(height) ? tile.container.offsetHeight : height,
-    );
-  }
-  dispatchClientPrunMessage(UI_TILES_CHANGE_COMMAND(tile.id, 'XIT RTEXEC'));
+  openRtExec(tile, pkg.pkg);
 }
 
 function openTransits() {
@@ -935,11 +923,20 @@ function selectShip(event: Event) {
         <span
           v-if="rtLink"
           :class="$style.rtLink"
-          data-tooltip="The game route SET ROUTE built. DELETE removes both."
+          data-tooltip="The linked game route. SET ROUTE edits it in place. DELETE removes both."
           data-tooltip-position="bottom"
           @click="showBuffer(`RT ${rtLink}`)">
           {{ rtLink }}
         </span>
+        <PrunButton
+          v-if="rtLink"
+          dark
+          inline
+          data-tooltip="Open the game route in XIT ROUTEEDIT."
+          data-tooltip-position="bottom"
+          @click="showBuffer(`XIT ROUTEEDIT ${rtLink}`)">
+          EDIT
+        </PrunButton>
         <span
           v-else
           :class="$style.unlinked"
@@ -1019,7 +1016,12 @@ function selectShip(event: Event) {
                 <th>Stop</th>
                 <th>Materials</th>
                 <th>Input</th>
-                <th>Output</th>
+                <th
+                  colspan="2"
+                  data-tooltip="Ticked: the ship picks up this base's output. Unticked: it stays at the base."
+                  data-tooltip-position="bottom">
+                  Output
+                </th>
                 <th>Fuel</th>
                 <th :class="$style.fit">Advanced</th>
               </tr>
@@ -1044,6 +1046,13 @@ function selectShip(event: Event) {
                     {{ loadText(inputRecord(stop, index)) }}
                   </span>
                 </td>
+                <td :class="$style.collect">
+                  <input
+                    v-if="stop.kind === 'base'"
+                    type="checkbox"
+                    :checked="stop.collectOutput !== false"
+                    @change="setCollectOutput(stop, $event)" />
+                </td>
                 <td>
                   <span :class="[outputOver(stop) && C.Workforces.daysMissing, $style.load]">
                     {{ loadText(outputRecord(stop)) }}
@@ -1062,7 +1071,7 @@ function selectShip(event: Event) {
                 </td>
               </tr>
               <tr v-if="cargoKey === stopInstanceKey(stop)">
-                <td colspan="8" :class="$style.cargo">
+                <td colspan="9" :class="$style.cargo">
                   <label v-if="stop.kind === 'base'" :class="$style.cargoRow">
                     <span>Deliver</span>
                     <input
@@ -1131,7 +1140,10 @@ function selectShip(event: Event) {
               :class="$style.transitsGate"
               :data-tooltip="rtTooltip"
               data-tooltip-position="left">
-              <PrunButton :primary="canBuildRt" :disabled="!canBuildRt" @click="onBuildRt">
+              <PrunButton v-if="rtLink" dark :disabled="!canBuildRt" @click="onBuildRt(true)">
+                BUILD NEW
+              </PrunButton>
+              <PrunButton :primary="canBuildRt" :disabled="!canBuildRt" @click="onBuildRt()">
                 SET ROUTE
               </PrunButton>
             </span>
@@ -1254,6 +1266,17 @@ function selectShip(event: Event) {
   margin: 0;
   padding: 0 3px;
   min-width: 0;
+}
+
+/* Shrink the pick-up checkbox column to its box, close to the amount it belongs to. */
+.table td.collect {
+  width: 1%;
+  padding-right: 0;
+}
+
+.collect input {
+  display: block;
+  margin: 0;
 }
 
 /* Shrink the Advanced column to its button; the table's other columns take the rest. */
