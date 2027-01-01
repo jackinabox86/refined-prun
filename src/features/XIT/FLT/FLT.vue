@@ -17,12 +17,14 @@ import RadioItem from '@src/components/forms/RadioItem.vue';
 import StatusCell from './StatusCell.vue';
 import TimeCell from './TimeCell.vue';
 import FleetCargoBar from './FleetCargoBar.vue';
-import FuelHeaderButton from './FuelHeaderButton.vue';
+import HeaderActionButton from './HeaderActionButton.vue';
 import { fixed0 } from '@src/utils/format';
 import coloredValue from '@src/infrastructure/prun-ui/css/colored-value.module.css';
 import {
   DEFAULTS,
   DEFAULT_SORT_DIRECTION_BY_KEY,
+  FLT_FUEL_HEADER_LABEL,
+  FLT_REPAIR_HEADER_LABEL,
   showFuelColumn,
   type FuelAlertFilter,
   type FuelAlertThreshold,
@@ -40,7 +42,7 @@ import {
   shouldApplyColumnToggle,
   type FltColumnId,
 } from './column-order';
-import { openRefuelAllExchanges } from './refuel';
+import { openRefuelAllExchanges, openShipRepairs } from './header-actions';
 import { FLT_BUTTONS_BUFFER_COMMAND } from './button-colors';
 import {
   areFltLocationCatalogsReady,
@@ -1272,20 +1274,21 @@ function getCargoState(cargoRatio: number) {
             v-else-if="col === 'repair'"
             :class="[$style.headerCell, $style.sortable, $style.colRepair]"
             @click="setSort('repair')">
-            Repair
-            <span
-              :class="{
-                [$style.sortPrimary]: isPrimarySort('repair'),
-                [$style.sortSecondary]: isSecondarySort('repair'),
-              }">
-              {{ getSortIndicator('repair') }}
-            </span>
+            <HeaderActionButton :label="FLT_REPAIR_HEADER_LABEL" @action="openShipRepairs">
+              <span
+                :class="{
+                  [$style.sortPrimary]: isPrimarySort('repair'),
+                  [$style.sortSecondary]: isSecondarySort('repair'),
+                }">
+                {{ getSortIndicator('repair') }}
+              </span>
+            </HeaderActionButton>
           </component>
           <component
             :is="headerCellTag"
             v-else-if="col === 'fuel'"
             :class="[$style.headerCell, $style.colFuel]">
-            <FuelHeaderButton @refuel="openRefuelAllExchanges">
+            <HeaderActionButton :label="FLT_FUEL_HEADER_LABEL" @action="openRefuelAllExchanges">
               <span
                 :class="{
                   [$style.sortPrimary]: isPrimarySort('fuel'),
@@ -1293,7 +1296,7 @@ function getCargoState(cargoRatio: number) {
                 }">
                 {{ getSortIndicator('fuel') }}
               </span>
-            </FuelHeaderButton>
+            </HeaderActionButton>
           </component>
           <component
             :is="headerCellTag"

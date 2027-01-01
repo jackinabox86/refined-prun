@@ -35,6 +35,8 @@ Plan-level fuel is `0` for a type the leg does not use (in-system Amethyst b →
 
 Fields: Type (e.g. Freighter), Commissioned, Blueprint, Project History (link to shipyard project), Fuel Tanks (STL/FTL levels), Cargo Hold, Operating empty mass, Volume, STL/FTL operating time, Condition ⓘ, Repair costs ⓘ, `repair` button (server). Context bar: `SFC <transponder>`.
 
+`repair` works at a base, a shipyard or a CX station (stations since the CONNECTIVITY release of 26 November 2025; the button's tooltip and the `SHIP_ILLEGAL_REPAIR_LOCATION` text still name only a base or shipyard). The client enables it when one store at the ship's location holds every repair material: the base, the warehouse or the ship's own cargo hold. It does not combine stores. An undamaged ship still lists repair materials (12 MFK and 8 FLP on a ship at 100%), so read `condition`, not `repairMaterials`, to tell whether a repair is needed. The click sends `SHIP_REPAIR` and reports through the normal action feedback overlay.
+
 The Blueprint line shows the blueprint's name, or its natural id when the name is null. That natural id is `Ship.blueprintNaturalId`. The BLU list uses the same display rule, so a named blueprint does not show its id there. Checked across 10 ships and 21 blueprints: each ship id matched exactly one loaded blueprint, including `AVI-05Y2T` → `BP-PSXY-5838` (`1st 2k`). An already-open BLU buffer does not refill the extension store after an extension reload; focusing it does not request `BLUEPRINT_BLUEPRINTS` again.
 
 ## SHPI — Ship Cargo Hold

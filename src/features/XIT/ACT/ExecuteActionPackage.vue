@@ -115,6 +115,12 @@ const isValidConfig = computed(() => {
   return true;
 });
 
+const configurePrompt = computed(
+  () =>
+    pkg.actions.map(x => act.getActionInfo(x.type)?.configureTitle).find(x => x !== undefined) ??
+    'Configure group parameters',
+);
+
 const showConfigure = ref(true);
 
 const shouldShowConfigure = computed(() => {
@@ -229,7 +235,7 @@ function clearLog() {
     <div :class="$style.status">
       <span>Status: </span>
       <span v-if="status">{{ status }}</span>
-      <span v-else-if="shouldShowConfigure">Configure group parameters ↑</span>
+      <span v-else-if="shouldShowConfigure">{{ configurePrompt }} ↑</span>
       <span v-else>Press Execute to start</span>
     </div>
     <ActionBar :class="$style.actionBar">

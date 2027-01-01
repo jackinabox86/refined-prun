@@ -15,6 +15,8 @@ export type FuelAlertFilter = 'any' | FuelAlertThreshold;
 
 export const FLT_FUEL_HEADER_LABEL = 'Fuel';
 export const FLT_REFUEL_BUFFER_COMMAND = 'XIT REFUELACT';
+export const FLT_REPAIR_HEADER_LABEL = 'Repair';
+export const FLT_SHIP_REPAIR_BUFFER_COMMAND = 'XIT SHIPREPAIRACT';
 
 export const DEFAULT_SORT_DIRECTION_BY_KEY: Record<SortKey, SortDirection> = {
   name: 'none',

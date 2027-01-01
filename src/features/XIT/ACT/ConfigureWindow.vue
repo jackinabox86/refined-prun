@@ -74,7 +74,7 @@ const blocks = computed(() => {
       continue;
     }
     blocks.push({
-      name: `[${name}]: ${info.type} Action`,
+      name: info.configureTitle ?? `[${name}]: ${info.type} Action`,
       component: info.configureComponent,
       data: action,
       config: actionConfig,

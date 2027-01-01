@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import PrunButton from '@src/components/PrunButton.vue';
-import { FLT_FUEL_HEADER_LABEL } from './defaults';
 
-const emit = defineEmits<{ refuel: [] }>();
+defineProps<{ label: string }>();
+
+const emit = defineEmits<{ action: [] }>();
 </script>
 
 <template>
   <span :class="$style.container">
-    <PrunButton dark inline :class="$style.button" @click.stop="emit('refuel')">
-      {{ FLT_FUEL_HEADER_LABEL }}
+    <PrunButton dark inline :class="$style.button" @click.stop="emit('action')">
+      {{ label }}
     </PrunButton>
     <slot />
   </span>
