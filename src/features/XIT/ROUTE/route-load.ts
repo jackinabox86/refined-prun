@@ -35,6 +35,12 @@ export interface RouteStopInput {
   supply?: Record<string, number>;
   // Absent means All, same default as XIT DISPATCH.
   materialFilter?: MaterialFilter;
+  // True leaves the base's outputs there: none ride along or supply a later base.
+  noPickup?: boolean;
+}
+
+export interface RouteBase extends MilkRunBase {
+  noPickup?: boolean;
 }
 
 // Undefined means a base is missing burn data, same gate as DISPATCH fit.
@@ -42,8 +48,8 @@ export function routeBaseBills(
   stops: readonly RouteStopInput[],
   days: number,
   fuel: readonly FuelLoad[],
-): MilkRunBase[] | undefined {
-  const billed: MilkRunBase[] = [];
+): RouteBase[] | undefined {
+  const billed: RouteBase[] = [];
   for (let i = 0; i < stops.length; i++) {
     const stop = stops[i];
     if (stop === undefined || stop.kind !== 'base') {
@@ -83,6 +89,7 @@ export function routeBaseBills(
       site,
       days,
       bill,
+      noPickup: stop.noPickup,
     });
   }
   return billed;
@@ -150,7 +157,7 @@ export function planOriginSegments(
 }
 
 export function planRouteLoads(
-  bases: MilkRunBase[],
+  bases: RouteBase[],
   cargo: PrunApi.Store,
   returnsHome = false,
 ): MilkRunResult {
@@ -159,7 +166,7 @@ export function planRouteLoads(
     // Pick-ups come from what the base produces over the route's days, not
     // from today's stock, so the plan holds for every later cycle. takeableAmount
     // holds 1 unit back at the source; the route takes the whole output, so add it.
-    const storeQty = expectedOutputQty(dailyAmount, base.days);
+    const storeQty = base.noPickup === true ? {} : expectedOutputQty(dailyAmount, base.days);
     for (const ticker of Object.keys(storeQty)) {
       storeQty[ticker] = (storeQty[ticker] ?? 0) + 1;
     }

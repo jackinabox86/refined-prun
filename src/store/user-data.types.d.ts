@@ -291,6 +291,8 @@ declare namespace UserData {
     // Same All / Workforce / Production filter as XIT DISPATCH. Absent means All.
     // Bases only; ignored on a set delivery.
     materialFilter?: 'All' | 'Workforce' | 'Production';
+    // True: the route only delivers here and leaves the base's outputs. Bases only.
+    noPickup?: boolean;
     // Extra steps run at this stop after the planned ones, in the XIT RTACT text
     // syntax ("load RAT 0 capacity retain 120"). Not part of the load plan.
     steps?: string[];

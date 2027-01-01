@@ -74,6 +74,7 @@ full day of workforce consumables, even when the supply days are under 1.
 | `id`             | string                                 | Exchange code (`AI1`, `NC1`) or planet natural id (`ZV-759c`). Exchange codes are upper-cased; planet ids keep their case. |
 | `supply`         | object, bases only                     | A set delivery in place of the supply-days bill. See [Set deliveries](#set-deliveries).                                 |
 | `materialFilter` | `"Workforce"` or `"Production"`, bases | Same All / Workforce / Production filter as XIT DISPATCH. Omitted means All. Ignored when `supply` is set.              |
+| `noPickup`       | boolean, bases only                    | `true` leaves the base's outputs there. See [Output pickups](#output-pickups). Default `false`.                        |
 | `steps`          | list of strings                        | Extra steps at this stop. See [Stop steps](#stop-steps).                                                                |
 
 Rules:
@@ -96,7 +97,7 @@ choose the materials and units yourself:
 ```
 
 - Keys are material tickers. Values are whole units, 0 or more. A 0 is dropped.
-- `{}` delivers nothing to that base. Its outputs are still picked up.
+- `{}` delivers nothing to that base. Its outputs are still picked up, unless `noPickup` is set.
 - A set delivery is planned the same way as a supply-days bill: the ship loads it at the origin,
   the cargo check and FIT count it, ROUTEBUY and Restock buy it, and the base keeps exactly that
   much of each material when the ship calls.
@@ -106,6 +107,23 @@ choose the materials and units yourself:
 
 In ROUTECONFIG, press **ADVANCED** on a stop and type the delivery as `RAT 120, DW 80`, or `none`.
 Clear the field to go back to supply days. **ADVANCED\*** marks a stop with its own settings.
+
+## Output pickups
+
+By default the ship also picks up what each base produces. Set `noPickup` to only deliver there:
+
+```json
+{ "kind": "base", "id": "ZV-759c", "noPickup": true }
+```
+
+- The base's outputs stay there. They take no room in the cargo check or FIT.
+- They no longer supply later bases on the route. The ship loads those materials at the origin, so
+  ROUTEBUY and Restock buy them.
+- The ship still takes input stock above the delivery, and the stop's own `steps` still run. To
+  pick up one chosen output, add a step such as `load DW 0 capacity`.
+
+In ROUTECONFIG, press **ADVANCED** on a base and turn off **PICK UP**. Run SET ROUTE again after a
+change: a game route that is already built does not change.
 
 ## Stop steps
 
