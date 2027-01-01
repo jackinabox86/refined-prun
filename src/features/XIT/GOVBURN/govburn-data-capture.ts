@@ -3,6 +3,7 @@ import { populationProjectsStore } from '@src/infrastructure/prun-api/data/popul
 import { cogcsStore } from '@src/infrastructure/prun-api/data/cogcs';
 import { planetsStore } from '@src/infrastructure/prun-api/data/planets';
 import { companyStore } from '@src/infrastructure/prun-api/data/company';
+import { toGovBurnUpkeep } from '@src/features/XIT/GOVBURN/utils';
 import { userData } from '@src/store/user-data';
 
 // Strip capture timestamps so identical payload rewrites do not thrash userData saves.
@@ -141,13 +142,7 @@ function captureProjects() {
         continue;
       }
 
-      const upkeeps: UserData.GovBurnUpkeep[] = project.upkeeps.map(x => ({
-        ticker: x.material.ticker,
-        stored: x.stored,
-        amount: x.amount,
-        duration: x.duration,
-        nextTick: x.nextTick.timestamp,
-      }));
+      const upkeeps: UserData.GovBurnUpkeep[] = project.upkeeps.map(toGovBurnUpkeep);
       const contribHistory = mergeContribHistory(
         building.contribHistory,
         buildContribHistory(project),

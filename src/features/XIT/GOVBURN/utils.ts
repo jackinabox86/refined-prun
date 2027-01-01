@@ -1,5 +1,22 @@
 const MS_IN_DAY = 24 * 60 * 60 * 1000;
 
+// A material's storeCapacity always holds this many days of consumption.
+const RESERVE_DAYS = 30;
+
+// The game can report amount 0 (POPID "Next Consumption 0 / 0") while storeCapacity is
+// already set, so the per-tick amount is derived from the capacity in that case.
+// Without this, a full reserve counts as zero paid ticks and the resupply bill is empty.
+export function toGovBurnUpkeep(upkeep: PrunApi.PopulationProjectUpkeep): UserData.GovBurnUpkeep {
+  const { stored, storeCapacity, amount, duration } = upkeep;
+  return {
+    ticker: upkeep.material.ticker,
+    stored,
+    amount: amount > 0 ? amount : Math.ceil((storeCapacity * duration) / RESERVE_DAYS),
+    duration,
+    nextTick: upkeep.nextTick.timestamp,
+  };
+}
+
 // Days from `now` until the first consumption tick this material cannot pay.
 export function materialDays(upkeep: UserData.GovBurnUpkeep, now: number) {
   const ticksPaid = upkeep.amount > 0 ? Math.floor(upkeep.stored / upkeep.amount) : 0;
