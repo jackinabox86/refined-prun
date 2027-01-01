@@ -48,7 +48,7 @@ import {
   resolveFltLocationFilter,
   shipMatchesLocationFilter,
 } from './location-filter';
-import { fltRepairCommand, fltShipNameCommand } from './ship-commands';
+import { fltRepairCommand, fltRouteCommand, fltShipNameCommand } from './ship-commands';
 import {
   getFltRouteProblemColor,
   getFltRouteProblemTooltip,
@@ -1406,7 +1406,8 @@ function getCargoState(cargoRatio: number) {
               :class="$style.routeProblemDot"
               :style="{ backgroundColor: routeProblemColor(x.ship.id) }"
               :data-tooltip="routeProblemLabel(x.ship.id)"
-              data-tooltip-position="top" />
+              data-tooltip-position="top"
+              @click.stop="showBuffer(fltRouteCommand(x.ship.registration))" />
             <span v-if="x.conditionClass === C.ColoredValue.negative" :class="x.conditionClass">
               {{ x.conditionText }}
             </span>
@@ -1638,6 +1639,7 @@ function getCargoState(cargoRatio: number) {
   width: 0.7em;
   height: 0.7em;
   border-radius: 50%;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
