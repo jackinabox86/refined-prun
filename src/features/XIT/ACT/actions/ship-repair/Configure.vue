@@ -39,16 +39,21 @@ function toggle(id: string, selected: boolean | undefined) {
         <td>{{ ship.name ?? ship.registration }}</td>
         <td>{{ getLocation(ship) }}</td>
         <td>{{ percent1(ship.condition) }}</td>
-        <td>
+        <td v-if="station !== undefined">
           <RadioItem
-            v-if="station !== undefined"
             :model-value="config.ships?.includes(ship.id) ?? false"
             @update:model-value="x => toggle(ship.id, x)">
             repair
           </RadioItem>
-          <template v-else>--</template>
         </td>
+        <td v-else :class="$style.none">--</td>
       </tr>
     </tbody>
   </table>
 </template>
+
+<style module>
+.none {
+  text-align: center;
+}
+</style>
